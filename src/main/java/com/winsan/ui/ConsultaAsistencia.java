@@ -1,0 +1,473 @@
+package com.winsan.ui;
+
+import com.winsan.dao.AsistenciaDAO;
+import com.winsan.dao.TrabajadorDAO;
+import com.winsan.model.Asistencia;
+import com.winsan.model.Trabajador;
+import com.winsan.service.AsistenciaManager;
+import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
+public class ConsultaAsistencia extends javax.swing.JFrame {
+
+    private AsistenciaManager asistenciaManager;
+    private TrabajadorDAO trabajadorDAO;
+
+    // Colores para la interfaz
+    private final Color PRIMARY_COLOR = new Color(41, 128, 185);
+    private final Color SECONDARY_COLOR = new Color(52, 152, 219);
+    private final Color ACCENT_COLOR = new Color(46, 204, 113);
+    private final Color LIGHT_BG = new Color(250, 250, 250);
+    private final Color PANEL_BG = new Color(245, 245, 245);
+
+    // Variables de componentes
+    private JComboBox<ComboItem> cboTrabajador;
+    private JTextField txtFechaInicio;
+    private JTextField txtFechaFin;
+    private JComboBox<String> cboLugar;
+    private JComboBox<String> cboEstado;
+    private JButton btnBuscar;
+    private JButton btnLimpiar;
+    private JTable tablaAsistencias;
+    private JLabel lblTotalRegistros;
+
+    public ConsultaAsistencia() {
+        initComponents();
+        initComponentsCustom();
+         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setExtendedState(JFrame.MAXIMIZED_BOTH); // Maximizar ventana
+        setMinimumSize(new Dimension(800, 600)); // Tamaño mínimo para buena usabilidad
+        setLocationRelativeTo(null); // Centrar en pantalla
+    }
+
+    private void initComponentsCustom() {
+        asistenciaManager = new AsistenciaManager();
+        trabajadorDAO = new TrabajadorDAO();
+        cargarTrabajadores();
+        establecerFechasPorDefecto();
+        cargarFiltros();
+        setSize(800, 600);
+        setLocationRelativeTo(null);
+        aplicarEstilos();
+    }
+
+    private void aplicarEstilos() {
+        try {
+            UIManager.put("Button.arc", 8);
+            UIManager.put("Component.arc", 8);
+            UIManager.put("TextComponent.arc", 6);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void initComponents() {
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("📊 Consulta de Asistencia");
+        setResizable(true);
+        setBackground(LIGHT_BG);
+
+        // Panel principal
+        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
+        mainPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
+        mainPanel.setBackground(LIGHT_BG);
+
+        // Panel de filtros
+        JPanel filterPanel = createStyledPanel("🔍 Filtros de Búsqueda");
+        filterPanel.setLayout(new GridBagLayout());
+        
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        // Fila 1 - Trabajador
+        gbc.gridx = 0; gbc.gridy = 0;
+        filterPanel.add(createStyledLabel("👤 Trabajador:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        cboTrabajador = new JComboBox<>();
+        cboTrabajador.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        filterPanel.add(cboTrabajador, gbc);
+
+        // Fila 2 - Fechas
+        gbc.gridx = 0; gbc.gridy = 1;
+        filterPanel.add(createStyledLabel("📅 Fecha Inicio:"), gbc);
+        gbc.gridx = 1;
+        txtFechaInicio = createStyledTextField("dd/MM/yyyy");
+        filterPanel.add(txtFechaInicio, gbc);
+
+        gbc.gridx = 2;
+        filterPanel.add(createStyledLabel("📅 Fecha Fin:"), gbc);
+        gbc.gridx = 3; gbc.weightx = 1.0;
+        txtFechaFin = createStyledTextField("dd/MM/yyyy");
+        filterPanel.add(txtFechaFin, gbc);
+
+        // Fila 3 - Lugar y Estado
+        gbc.gridx = 0; gbc.gridy = 2;
+        filterPanel.add(createStyledLabel("🏢 Lugar:"), gbc);
+        gbc.gridx = 1;
+        cboLugar = new JComboBox<>();
+        cboLugar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        filterPanel.add(cboLugar, gbc);
+
+        gbc.gridx = 2;
+        filterPanel.add(createStyledLabel("📋 Estado:"), gbc);
+        gbc.gridx = 3;
+        cboEstado = new JComboBox<>();
+        cboEstado.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        filterPanel.add(cboEstado, gbc);
+
+        // Panel de botones
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        buttonPanel.setOpaque(false);
+        
+        btnBuscar = createPrimaryButton("🔍 Buscar", "Buscar asistencias con los filtros aplicados");
+        btnLimpiar = createSecondaryButton("🗑️ Limpiar", "Limpiar todos los filtros");
+        
+        buttonPanel.add(btnBuscar);
+        buttonPanel.add(btnLimpiar);
+
+        // Panel de estadísticas
+        JPanel statsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        statsPanel.setOpaque(false);
+        
+        JLabel totalLabel = createStyledLabel("Total registros:");
+        lblTotalRegistros = createStatsLabel("0");
+        
+        statsPanel.add(totalLabel);
+        statsPanel.add(lblTotalRegistros);
+
+        // Agregar componentes al panel de filtros
+        JPanel filterContainer = new JPanel(new BorderLayout());
+        filterContainer.setBackground(PANEL_BG);
+        filterContainer.add(filterPanel, BorderLayout.CENTER);
+        filterContainer.add(buttonPanel, BorderLayout.SOUTH);
+
+        // Tabla de asistencias
+        String[] columnas = {"Fecha", "Trabajador", "Ingreso", "Salida", "Lugar", "Horas Trab", "Horas Extras", "Estado"};
+        DefaultTableModel model = new DefaultTableModel(columnas, 0) {
+            boolean[] canEdit = new boolean[]{false, false, false, false, false, false, false, false};
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit[columnIndex];
+            }
+        };
+        
+        tablaAsistencias = new JTable(model);
+        styleTable(tablaAsistencias);
+        JScrollPane scrollPane = new JScrollPane(tablaAsistencias);
+        scrollPane.setBorder(BorderFactory.createTitledBorder("📋 Lista de Asistencias"));
+
+        // Agregar componentes al panel principal
+        mainPanel.add(filterContainer, BorderLayout.NORTH);
+        mainPanel.add(scrollPane, BorderLayout.CENTER);
+        mainPanel.add(statsPanel, BorderLayout.SOUTH);
+
+        // Configurar ventana
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().add(mainPanel, BorderLayout.CENTER);
+        pack();
+
+        // Configurar listeners
+        setupEventListeners();
+    }
+
+    private JTextField createStyledTextField(String placeholder) {
+        JTextField field = new JTextField();
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        field.setToolTipText("Formato: " + placeholder);
+        field.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        ));
+        return field;
+    }
+
+    private JPanel createStyledPanel(String title) {
+        JPanel panel = new JPanel();
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+                title, 
+                0, 0, 
+                new Font("Segoe UI", Font.BOLD, 12), 
+                PRIMARY_COLOR
+        ));
+        panel.setBackground(PANEL_BG);
+        return panel;
+    }
+
+    private JLabel createStyledLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        return label;
+    }
+
+    private JLabel createStatsLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setForeground(PRIMARY_COLOR);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 15));
+        return label;
+    }
+
+    private JButton createPrimaryButton(String text, String tooltip) {
+        JButton button = new JButton(text);
+        button.setToolTipText(tooltip);
+        button.setBackground(PRIMARY_COLOR);
+        button.setForeground(Color.WHITE);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(SECONDARY_COLOR);
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(PRIMARY_COLOR);
+            }
+        });
+        
+        return button;
+    }
+
+    private JButton createSecondaryButton(String text, String tooltip) {
+        JButton button = new JButton(text);
+        button.setToolTipText(tooltip);
+        button.setBackground(Color.WHITE);
+        button.setForeground(PRIMARY_COLOR);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        ));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(new Color(240, 240, 240));
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(Color.WHITE);
+            }
+        });
+        
+        return button;
+    }
+
+    private void styleTable(JTable table) {
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.setRowHeight(30);
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+        table.getTableHeader().setBackground(PRIMARY_COLOR);
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.setSelectionBackground(new Color(220, 240, 255));
+        table.setSelectionForeground(Color.BLACK);
+        table.setShowGrid(true);
+        table.setGridColor(new Color(220, 220, 220));
+        table.setIntercellSpacing(new Dimension(1, 1));
+        
+        // Centrar contenido en columnas
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
+        
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            if (i == 2 || i == 3 || i == 5 || i == 6 || i == 7) {
+                table.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+            }
+        }
+        
+        // Renderer para columna de estado
+        table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                if (value != null && value.toString().contains("COMPLETO")) {
+                    c.setForeground(ACCENT_COLOR);
+                    c.setFont(c.getFont().deriveFont(Font.BOLD));
+                } else if (value != null && value.toString().contains("PENDIENTE")) {
+                    c.setForeground(Color.ORANGE.darker());
+                    c.setFont(c.getFont().deriveFont(Font.BOLD));
+                }
+                ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
+                return c;
+            }
+        });
+    }
+
+    private void setupEventListeners() {
+        btnBuscar.addActionListener(e -> buscarAsistencias());
+        btnLimpiar.addActionListener(e -> limpiarFiltros());
+    }
+
+    private void cargarTrabajadores() {
+        cboTrabajador.removeAllItems();
+        cboTrabajador.addItem(new ComboItem(0, "👥 Todos los trabajadores"));
+
+        try {
+            List<Trabajador> trabajadores = trabajadorDAO.obtenerTodos();
+            for (Trabajador t : trabajadores) {
+                cboTrabajador.addItem(new ComboItem(
+                        t.getIdTrabajador(),
+                        t.getNombres() + " " + t.getApellidos()
+                ));
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "❌ Error al cargar trabajadores: " + e.getMessage());
+        }
+    }
+
+    private void establecerFechasPorDefecto() {
+        // Últimos 30 días por defecto
+        LocalDate fechaFin = LocalDate.now();
+        LocalDate fechaInicio = fechaFin.minusDays(30);
+
+        txtFechaInicio.setText(fechaInicio.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        txtFechaFin.setText(fechaFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+    }
+
+    private void cargarFiltros() {
+        cboLugar.removeAllItems();
+        cboLugar.addItem("🏢 Todos");
+        cboLugar.addItem("🔧 Taller");
+        cboLugar.addItem("🍺 Backus");
+
+        cboEstado.removeAllItems();
+        cboEstado.addItem("📋 Todos");
+        cboEstado.addItem("✅ Completo");
+        cboEstado.addItem("⏳ Pendiente");
+    }
+
+    private void buscarAsistencias() {
+        try {
+            ComboItem trabajadorItem = (ComboItem) cboTrabajador.getSelectedItem();
+            LocalDate fechaInicio = LocalDate.parse(txtFechaInicio.getText(),
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            LocalDate fechaFin = LocalDate.parse(txtFechaFin.getText(),
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            
+            String lugar = ((String) cboLugar.getSelectedItem()).replaceAll("[^a-zA-Z]", "");
+            String estado = ((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", "");
+
+            List<Asistencia> asistencias;
+
+            if (trabajadorItem.getId() == 0) {
+                asistencias = asistenciaManager.obtenerAsistenciasPorRangoFechas(fechaInicio, fechaFin);
+            } else {
+                asistencias = asistenciaManager.obtenerAsistenciasPorTrabajadorYRango(
+                        trabajadorItem.getId(), fechaInicio, fechaFin);
+            }
+
+            // Aplicar filtros
+            asistencias = filtrarPorLugar(asistencias, lugar);
+            asistencias = filtrarPorEstado(asistencias, estado);
+
+            mostrarEnTabla(asistencias);
+
+        } catch (DateTimeParseException e) {
+            JOptionPane.showMessageDialog(this, "❌ Formato de fecha incorrecto. Use dd/MM/yyyy");
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "❌ Error en búsqueda: " + e.getMessage());
+        }
+    }
+
+    private List<Asistencia> filtrarPorLugar(List<Asistencia> asistencias, String lugar) {
+        if (lugar.equals("Todos")) {
+            return asistencias;
+        }
+        return asistencias.stream()
+                .filter(a -> a.getLugarTrabajo().equalsIgnoreCase(lugar))
+                .toList();
+    }
+
+    private List<Asistencia> filtrarPorEstado(List<Asistencia> asistencias, String estado) {
+        if (estado.equals("Todos")) {
+            return asistencias;
+        }
+
+        return asistencias.stream()
+                .filter(a -> {
+                    if (estado.equals("Completo")) {
+                        return a.getHoraSalida() != null;
+                    }
+                    if (estado.equals("Pendiente")) {
+                        return a.getHoraSalida() == null;
+                    }
+                    return true;
+                })
+                .toList();
+    }
+
+    private void mostrarEnTabla(List<Asistencia> asistencias) {
+        DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
+        model.setRowCount(0);
+
+        DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        DateTimeFormatter fmtHora = DateTimeFormatter.ofPattern("HH:mm");
+
+        for (Asistencia a : asistencias) {
+            Trabajador t = trabajadorDAO.buscarPorId(a.getIdTrabajador());
+
+            model.addRow(new Object[]{
+                a.getFecha().format(fmtFecha),
+                t != null ? t.getNombres() + " " + t.getApellidos() : "N/A",
+                a.getHoraIngreso().format(fmtHora),
+                a.getHoraSalida() != null ? a.getHoraSalida().format(fmtHora) : "⏳ PENDIENTE",
+                a.getLugarTrabajo(),
+                a.getHorasTrabajadas() != null ? String.format("%.2f hrs", a.getHorasTrabajadas()) : "N/A",
+                a.getTotalHorasExtras() != null ? String.format("%.2f hrs", a.getTotalHorasExtras()) : "0.00 hrs",
+                a.getHoraSalida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
+            });
+        }
+
+        lblTotalRegistros.setText(String.valueOf(asistencias.size()));
+    }
+
+    private void limpiarFiltros() {
+        cboTrabajador.setSelectedIndex(0);
+        establecerFechasPorDefecto();
+        cboLugar.setSelectedIndex(0);
+        cboEstado.setSelectedIndex(0);
+
+        DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
+        model.setRowCount(0);
+        lblTotalRegistros.setText("0");
+    }
+
+    // Clase interna para ComboItem
+    private static class ComboItem {
+        private int id;
+        private String texto;
+
+        public ComboItem(int id, String texto) {
+            this.id = id;
+            this.texto = texto;
+        }
+
+        public int getId() {
+            return id;
+        }
+
+        public String getTexto() {
+            return texto;
+        }
+
+        @Override
+        public String toString() {
+            return texto;
+        }
+    }
+}

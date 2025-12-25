@@ -1,0 +1,608 @@
+package com.winsan.ui;
+
+import com.winsan.model.Trabajador;
+import com.winsan.dao.TrabajadorDAO;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.awt.event.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+
+/**
+ * Formulario para la gestión de trabajadores. Permite crear, editar, eliminar y
+ * consultar trabajadores.
+ */
+public class TrabajadorForm extends JFrame {
+
+    private TrabajadorDAO trabajadorDAO;
+    private JTable tablaTrabajadores;
+    private DefaultTableModel modeloTabla;
+
+    // Colores para la interfaz
+    private final Color PRIMARY_COLOR = new Color(41, 128, 185);
+    private final Color SECONDARY_COLOR = new Color(52, 152, 219);
+    private final Color ACCENT_COLOR = new Color(46, 204, 113);
+    private final Color LIGHT_BG = new Color(250, 250, 250);
+    private final Color PANEL_BG = new Color(245, 245, 245);
+
+    // Campos del formulario
+    private JTextField txtDni;
+    private JTextField txtNombres;
+    private JTextField txtApellidos;
+    private JComboBox<String> cboCargo;
+    private JTextField txtFechaContratacion;
+    private JComboBox<String> cboEstado;
+    private JTextField txtSueldoBase;
+
+    // Botones
+    private JButton btnNuevo;
+    private JButton btnGuardar;
+    private JButton btnEditar;
+    private JButton btnEliminar;
+    private JButton btnCancelar;
+
+    private Trabajador trabajadorSeleccionado;
+    private boolean modoEdicion = false;
+
+    public TrabajadorForm() {
+        super("👥 Gestión de Trabajadores");
+        this.trabajadorDAO = new TrabajadorDAO();
+
+        initializeComponents();
+        setupLayout();
+        setupEventListeners();
+        cargarTrabajadores();
+        aplicarEstilos();
+
+        // Configuración ventana principal
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setExtendedState(JFrame.MAXIMIZED_BOTH); // Maximizar ventana
+        setMinimumSize(new Dimension(800, 600)); // Tamaño mínimo para buena usabilidad
+        setLocationRelativeTo(null); // Centrar en pantalla
+    }
+
+    private void aplicarEstilos() {
+        try {
+            UIManager.put("Button.arc", 8);
+            UIManager.put("Component.arc", 8);
+            UIManager.put("TextComponent.arc", 6);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void initializeComponents() {
+        // Campos del formulario
+        txtDni = createStyledTextField("Número de DNI (8 dígitos)");
+        txtNombres = createStyledTextField("Nombres del trabajador");
+        txtApellidos = createStyledTextField("Apellidos del trabajador");
+
+        cboCargo = new JComboBox<>(new String[]{
+            "🔧 Mecanico", "🔥 Soldador", "🎨 Pintor", "⚙ Operario",
+            "👷 Ayudante", "📊 Ingeniero", "🏗 Residente"
+        });
+        cboCargo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+        txtFechaContratacion = createStyledTextField("Formato: dd/MM/yyyy");
+        txtFechaContratacion.setToolTipText("Formato: dd/MM/yyyy");
+
+        cboEstado = new JComboBox<>(new String[]{"✅ Activo", "❌ Inactivo"});
+        cboEstado.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+        txtSueldoBase = createStyledTextField("Sueldo base diario");
+        txtSueldoBase.setToolTipText("Sueldo base diario");
+
+        // Botones
+        btnNuevo = createPrimaryButton("➕ Nuevo", "Crear nuevo trabajador");
+        btnGuardar = createPrimaryButton("💾 Guardar", "Guardar cambios");
+        btnEditar = createSecondaryButton("✏ Editar", "Editar trabajador seleccionado");
+        btnEliminar = createSecondaryButton("🗑 Eliminar", "Eliminar trabajador seleccionado");
+        btnCancelar = createSecondaryButton("❌ Cancelar", "Cancelar operación");
+
+        // Tabla
+        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Estado", "Sueldo Base"};
+        modeloTabla = new DefaultTableModel(columnas, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false; // Hacer la tabla no editable
+            }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                if (columnIndex == 7) return BigDecimal.class;
+                return String.class;
+            }
+        };
+
+        tablaTrabajadores = new JTable(modeloTabla);
+        styleTable(tablaTrabajadores);
+        tablaTrabajadores.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tablaTrabajadores.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                seleccionarTrabajador();
+            }
+        });
+
+        // Estado inicial
+        habilitarCampos(false);
+        btnGuardar.setEnabled(false);
+        btnCancelar.setEnabled(false);
+        btnEditar.setEnabled(false);
+        btnEliminar.setEnabled(false);
+    }
+
+    private JTextField createStyledTextField(String tooltip) {
+        JTextField field = new JTextField();
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        field.setToolTipText(tooltip);
+        field.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        ));
+        return field;
+    }
+
+    private JButton createPrimaryButton(String text, String tooltip) {
+        JButton button = new JButton(text);
+        button.setToolTipText(tooltip);
+        button.setBackground(PRIMARY_COLOR);
+        button.setForeground(Color.WHITE);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(SECONDARY_COLOR);
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(PRIMARY_COLOR);
+            }
+        });
+
+        return button;
+    }
+
+    private JButton createSecondaryButton(String text, String tooltip) {
+        JButton button = new JButton(text);
+        button.setToolTipText(tooltip);
+        button.setBackground(Color.WHITE);
+        button.setForeground(PRIMARY_COLOR);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
+            BorderFactory.createEmptyBorder(10, 15, 10, 15)
+        ));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(new Color(240, 240, 240));
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(Color.WHITE);
+            }
+        });
+
+        return button;
+    }
+
+    private void styleTable(JTable table) {
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.setRowHeight(30);
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+        table.getTableHeader().setBackground(PRIMARY_COLOR);
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.setSelectionBackground(new Color(220, 240, 255));
+        table.setSelectionForeground(Color.BLACK);
+        table.setShowGrid(true);
+        table.setGridColor(new Color(220, 220, 220));
+        table.setIntercellSpacing(new Dimension(1, 1));
+
+        // Centrar contenido en algunas columnas
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(JLabel.CENTER);
+
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            if (i == 0 || i == 1 || i == 5 || i == 6) {
+                table.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+            }
+        }
+
+        // Renderer para columna de estado
+        table.getColumnModel().getColumn(6).setCellRenderer(new DefaultTableCellRenderer() {
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                if (value != null && value.toString().contains("Activo")) {
+                    c.setForeground(ACCENT_COLOR);
+                    c.setFont(c.getFont().deriveFont(Font.BOLD));
+                } else {
+                    c.setForeground(Color.RED);
+                    c.setFont(c.getFont().deriveFont(Font.BOLD));
+                }
+                ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
+                return c;
+            }
+        });
+    }
+
+    private void setupLayout() {
+        setLayout(new BorderLayout());
+        getContentPane().setBackground(LIGHT_BG);
+
+        // Panel del formulario
+        JPanel panelFormulario = createStyledPanel("📝 Datos del Trabajador");
+        panelFormulario.setLayout(new GridBagLayout());
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        // Fila 1
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        panelFormulario.add(createStyledLabel("📋 DNI:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtDni, gbc);
+
+        gbc.gridx = 2;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("👤 Nombres:"), gbc);
+        gbc.gridx = 3;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtNombres, gbc);
+
+        // Fila 2
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("👥 Apellidos:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtApellidos, gbc);
+
+        gbc.gridx = 2;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("💼 Cargo:"), gbc);
+        gbc.gridx = 3;
+        gbc.weightx = 1.0;
+        panelFormulario.add(cboCargo, gbc);
+
+        // Fila 3
+        gbc.gridx = 0;
+        gbc.gridy = 2;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("📅 Fecha Contratación:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtFechaContratacion, gbc);
+
+        gbc.gridx = 2;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("📊 Estado:"), gbc);
+        gbc.gridx = 3;
+        gbc.weightx = 1.0;
+        panelFormulario.add(cboEstado, gbc);
+
+        // Fila 4
+        gbc.gridx = 0;
+        gbc.gridy = 3;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("💰 Sueldo Base Diario:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtSueldoBase, gbc);
+
+        // Panel de botones
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        panelBotones.setOpaque(false);
+        panelBotones.add(btnNuevo);
+        panelBotones.add(btnGuardar);
+        panelBotones.add(btnEditar);
+        panelBotones.add(btnEliminar);
+        panelBotones.add(btnCancelar);
+
+        // Panel superior (formulario + botones)
+        JPanel panelSuperior = new JPanel(new BorderLayout());
+        panelSuperior.setBorder(new EmptyBorder(10, 10, 10, 10));
+        panelSuperior.setBackground(LIGHT_BG);
+        panelSuperior.add(panelFormulario, BorderLayout.CENTER);
+        panelSuperior.add(panelBotones, BorderLayout.SOUTH);
+
+        // Panel de la tabla
+        JScrollPane scrollPane = new JScrollPane(tablaTrabajadores);
+        scrollPane.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+            "👥 Lista de Trabajadores",
+            0, 0,
+            new Font("Segoe UI", Font.BOLD, 12),
+            PRIMARY_COLOR
+        ));
+
+        // Layout principal
+        add(panelSuperior, BorderLayout.NORTH);
+        add(scrollPane, BorderLayout.CENTER);
+    }
+
+    private JPanel createStyledPanel(String title) {
+        JPanel panel = new JPanel();
+        panel.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+            title,
+            0, 0,
+            new Font("Segoe UI", Font.BOLD, 12),
+            PRIMARY_COLOR
+        ));
+        panel.setBackground(PANEL_BG);
+        return panel;
+    }
+
+    private JLabel createStyledLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        return label;
+    }
+
+    private void setupEventListeners() {
+        btnNuevo.addActionListener(e -> nuevoTrabajador());
+        btnGuardar.addActionListener(e -> guardarTrabajador());
+        btnEditar.addActionListener(e -> editarTrabajador());
+        btnEliminar.addActionListener(e -> eliminarTrabajador());
+        btnCancelar.addActionListener(e -> cancelarOperacion());
+    }
+
+    private void cargarTrabajadores() {
+        modeloTabla.setRowCount(0);
+        List<Trabajador> trabajadores = trabajadorDAO.obtenerTodos();
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        for (Trabajador trabajador : trabajadores) {
+            Object[] fila = {
+                trabajador.getIdTrabajador(),
+                trabajador.getDni(),
+                trabajador.getNombres(),
+                trabajador.getApellidos(),
+                trabajador.getCargo(),
+                trabajador.getFechaContratacion().format(formatter),
+                trabajador.getEstado(),
+                "S/ " + trabajador.getSueldoBase()
+            };
+            modeloTabla.addRow(fila);
+        }
+    }
+
+    private void seleccionarTrabajador() {
+        int filaSeleccionada = tablaTrabajadores.getSelectedRow();
+        if (filaSeleccionada >= 0) {
+            int idTrabajador = (Integer) modeloTabla.getValueAt(filaSeleccionada, 0);
+            trabajadorSeleccionado = trabajadorDAO.buscarPorId(idTrabajador);
+
+            if (trabajadorSeleccionado != null) {
+                mostrarDatosTrabajador(trabajadorSeleccionado);
+                btnEditar.setEnabled(true);
+                btnEliminar.setEnabled(true);
+            }
+        } else {
+            trabajadorSeleccionado = null;
+            limpiarCampos();
+            btnEditar.setEnabled(false);
+            btnEliminar.setEnabled(false);
+        }
+    }
+
+    private void mostrarDatosTrabajador(Trabajador trabajador) {
+        txtDni.setText(trabajador.getDni());
+        txtNombres.setText(trabajador.getNombres());
+        txtApellidos.setText(trabajador.getApellidos());
+        cboCargo.setSelectedItem(trabajador.getCargo());
+        txtFechaContratacion.setText(trabajador.getFechaContratacion().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        cboEstado.setSelectedItem(trabajador.getEstado());
+        txtSueldoBase.setText(trabajador.getSueldoBase().toString());
+    }
+
+    private void limpiarCampos() {
+        txtDni.setText("");
+        txtNombres.setText("");
+        txtApellidos.setText("");
+        cboCargo.setSelectedIndex(0);
+        txtFechaContratacion.setText("");
+        cboEstado.setSelectedIndex(0);
+        txtSueldoBase.setText("");
+    }
+
+    private void habilitarCampos(boolean habilitar) {
+        txtDni.setEnabled(habilitar);
+        txtNombres.setEnabled(habilitar);
+        txtApellidos.setEnabled(habilitar);
+        cboCargo.setEnabled(habilitar);
+        txtFechaContratacion.setEnabled(habilitar);
+        cboEstado.setEnabled(habilitar);
+        txtSueldoBase.setEnabled(habilitar);
+    }
+
+    private void nuevoTrabajador() {
+        modoEdicion = false;
+        trabajadorSeleccionado = null;
+        limpiarCampos();
+        habilitarCampos(true);
+
+        btnNuevo.setEnabled(false);
+        btnGuardar.setEnabled(true);
+        btnEditar.setEnabled(false);
+        btnEliminar.setEnabled(false);
+        btnCancelar.setEnabled(true);
+
+        txtDni.requestFocus();
+    }
+
+    private void editarTrabajador() {
+        if (trabajadorSeleccionado == null) {
+            JOptionPane.showMessageDialog(this, "⚠ Seleccione un trabajador para editar.");
+            return;
+        }
+
+        modoEdicion = true;
+        habilitarCampos(true);
+
+        btnNuevo.setEnabled(false);
+        btnGuardar.setEnabled(true);
+        btnEditar.setEnabled(false);
+        btnEliminar.setEnabled(false);
+        btnCancelar.setEnabled(true);
+
+        txtDni.requestFocus();
+    }
+
+    private void guardarTrabajador() {
+        if (!validarCampos()) {
+            return;
+        }
+
+        try {
+            Trabajador trabajador = modoEdicion ? trabajadorSeleccionado : new Trabajador();
+
+            trabajador.setDni(txtDni.getText().trim());
+            trabajador.setNombres(txtNombres.getText().trim());
+            trabajador.setApellidos(txtApellidos.getText().trim());
+            trabajador.setCargo(((String) cboCargo.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
+            trabajador.setFechaContratacion(LocalDate.parse(txtFechaContratacion.getText().trim(),                    DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            trabajador.setEstado(((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
+            trabajador.setSueldoBase(new BigDecimal(txtSueldoBase.getText().trim()));
+
+            boolean exito;
+            if (modoEdicion) {
+                exito = trabajadorDAO.actualizar(trabajador);
+            } else {
+                int id = trabajadorDAO.insertar(trabajador);
+                exito = id != -1;
+            }
+
+            if (exito) {
+                JOptionPane.showMessageDialog(this,
+                        modoEdicion ? "✅ Trabajador actualizado correctamente." : "✅ Trabajador guardado correctamente.");
+                cargarTrabajadores();
+                cancelarOperacion();
+            } else {
+                JOptionPane.showMessageDialog(this, "❌ Error al guardar el trabajador.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "❌ Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void eliminarTrabajador() {
+        if (trabajadorSeleccionado == null) {
+            JOptionPane.showMessageDialog(this, "⚠ Seleccione un trabajador para eliminar.");
+            return;
+        }
+
+        int confirmacion = JOptionPane.showConfirmDialog(this,
+                "¿Está seguro de que desea eliminar al trabajador:\n\"" + trabajadorSeleccionado.getNombreCompleto() + "\"?",
+                "⚠ Confirmar Eliminación",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+
+        if (confirmacion == JOptionPane.YES_OPTION) {
+            boolean exito = trabajadorDAO.eliminar(trabajadorSeleccionado.getIdTrabajador());
+
+            if (exito) {
+                JOptionPane.showMessageDialog(this, "✅ Trabajador eliminado correctamente.");
+                cargarTrabajadores();
+                cancelarOperacion();
+            } else {
+                JOptionPane.showMessageDialog(this, "❌ Error al eliminar el trabajador.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    private void cancelarOperacion() {
+        modoEdicion = false;
+        trabajadorSeleccionado = null;
+        limpiarCampos();
+        habilitarCampos(false);
+
+        btnNuevo.setEnabled(true);
+        btnGuardar.setEnabled(false);
+        btnEditar.setEnabled(false);
+        btnEliminar.setEnabled(false);
+        btnCancelar.setEnabled(false);
+
+        tablaTrabajadores.clearSelection();
+    }
+
+    private boolean validarCampos() {
+        if (txtDni.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "❌ El DNI es obligatorio.");
+            txtDni.requestFocus();
+            return false;
+        }
+
+        if (txtDni.getText().trim().length() != 8) {
+            JOptionPane.showMessageDialog(this, "❌ El DNI debe tener 8 dígitos.");
+            txtDni.requestFocus();
+            return false;
+        }
+
+        if (txtNombres.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "❌ Los nombres son obligatorios.");
+            txtNombres.requestFocus();
+            return false;
+        }
+
+        if (txtApellidos.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "❌ Los apellidos son obligatorios.");
+            txtApellidos.requestFocus();
+            return false;
+        }
+
+        try {
+            LocalDate.parse(txtFechaContratacion.getText().trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (DateTimeParseException e) {
+            JOptionPane.showMessageDialog(this, "❌ Formato de fecha inválido. Use dd/MM/yyyy");
+            txtFechaContratacion.requestFocus();
+            return false;
+        }
+
+        try {
+            BigDecimal sueldo = new BigDecimal(txtSueldoBase.getText().trim());
+            if (sueldo.compareTo(BigDecimal.ZERO) <= 0) {
+                JOptionPane.showMessageDialog(this, "❌ El sueldo base debe ser mayor a cero.");
+                txtSueldoBase.requestFocus();
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "❌ El sueldo base debe ser un número válido.");
+            txtSueldoBase.requestFocus();
+            return false;
+        }
+
+        // Verificar DNI único (solo para nuevos trabajadores o si cambió el DNI)
+        if (!modoEdicion || !txtDni.getText().trim().equals(trabajadorSeleccionado.getDni())) {
+            Trabajador existente = trabajadorDAO.buscarPorDni(txtDni.getText().trim());
+            if (existente != null) {
+                JOptionPane.showMessageDialog(this, "❌ Ya existe un trabajador con este DNI.");
+                txtDni.requestFocus();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    
+}

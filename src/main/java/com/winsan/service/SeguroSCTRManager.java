@@ -1,0 +1,156 @@
+package com.winsan.service;
+
+import com.winsan.dao.SeguroSCTRDAO;
+import com.winsan.model.SeguroSCTR;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Manager para la gestión de la lógica de negocio de Seguros SCTR.
+ */
+public class SeguroSCTRManager {
+    private final SeguroSCTRDAO seguroSCTRDAO;
+
+    public SeguroSCTRManager() {
+        this.seguroSCTRDAO = new SeguroSCTRDAO();
+    }
+
+    /**
+     * Registra un nuevo Seguro SCTR.
+     */
+    public int registrarSeguroSCTR(int idTrabajador, String tipoSctr, 
+                                  LocalDate fechaInicio, LocalDate fechaFin, String estado) {
+        if (!validarDatos(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado)) {
+            return -1;
+        }
+
+        SeguroSCTR seguro = new SeguroSCTR(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado);
+        return seguroSCTRDAO.insertar(seguro);
+    }
+
+    /**
+     * Actualiza un Seguro SCTR existente.
+     */
+    public boolean actualizarSeguroSCTR(int idSeguro, int idTrabajador, String tipoSctr, 
+                                       LocalDate fechaInicio, LocalDate fechaFin, String estado) {
+        if (!validarDatos(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado)) {
+            return false;
+        }
+
+        SeguroSCTR seguroExistente = seguroSCTRDAO.buscarPorId(idSeguro);
+        if (seguroExistente == null) {
+            return false;
+        }
+
+        SeguroSCTR seguro = new SeguroSCTR(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado);
+        seguro.setIdSeguroSctr(idSeguro);
+        return seguroSCTRDAO.actualizar(seguro);
+    }
+
+    /**
+     * Obtiene un Seguro SCTR por ID.
+     */
+    public SeguroSCTR obtenerSeguroSCTRPorId(int id) {
+        return seguroSCTRDAO.buscarPorId(id);
+    }
+
+    /**
+     * Obtiene Seguros SCTR por trabajador.
+     */
+    public List<SeguroSCTR> obtenerSegurosSCTRPorTrabajador(int idTrabajador) {
+        return seguroSCTRDAO.obtenerPorTrabajador(idTrabajador);
+    }
+
+    /**
+     * Obtiene Seguros SCTR activos.
+     */
+    public List<SeguroSCTR> obtenerSegurosSCTRActivos() {
+        return seguroSCTRDAO.obtenerActivos();
+    }
+
+    /**
+     * Obtiene Seguros SCTR próximos a vencer.
+     */
+    public List<SeguroSCTR> obtenerSegurosSCTRProximosAVencer() {
+        return seguroSCTRDAO.obtenerProximosAVencer();
+    }
+
+    /**
+     * Obtiene todos los Seguros SCTR.
+     */
+    public List<SeguroSCTR> obtenerTodosLosSegurosSCTR() {
+        // Este método necesita ser implementado en el DAO
+        // Por ahora retornamos los activos como placeholder
+        return seguroSCTRDAO.obtenerActivos();
+    }
+
+    /**
+     * Elimina un Seguro SCTR.
+     */
+    public boolean eliminarSeguroSCTR(int id) {
+        return seguroSCTRDAO.eliminar(id);
+    }
+
+    /**
+     * Verifica si un trabajador tiene Seguro SCTR activo.
+     */
+    public boolean tieneSeguroSCTRActivo(int idTrabajador) {
+        List<SeguroSCTR> seguros = seguroSCTRDAO.obtenerPorTrabajador(idTrabajador);
+        for (SeguroSCTR seguro : seguros) {
+            if (seguro.estaActivo()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Obtiene el Seguro SCTR activo de un trabajador.
+     */
+    public SeguroSCTR obtenerSeguroSCTRActivo(int idTrabajador) {
+        List<SeguroSCTR> seguros = seguroSCTRDAO.obtenerPorTrabajador(idTrabajador);
+        for (SeguroSCTR seguro : seguros) {
+            if (seguro.estaActivo()) {
+                return seguro;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Valida los datos del Seguro SCTR.
+     */
+    private boolean validarDatos(int idTrabajador, String tipoSctr, 
+                                LocalDate fechaInicio, LocalDate fechaFin, String estado) {
+        if (idTrabajador <= 0) {
+            System.err.println("ID de trabajador inválido");
+            return false;
+        }
+
+        if (tipoSctr == null || !tipoSctr.equals(SeguroSCTR.TIPO_SALUD) && 
+            !tipoSctr.equals(SeguroSCTR.TIPO_PENSIONES) && 
+            !tipoSctr.equals(SeguroSCTR.TIPO_DOBLE)) {
+            System.err.println("Tipo de SCTR inválido");
+            return false;
+        }
+
+        if (fechaInicio == null) {
+            System.err.println("Fecha de inicio requerida");
+            return false;
+        }
+
+        if (fechaFin != null && fechaInicio.isAfter(fechaFin)) {
+            System.err.println("Fecha de inicio no puede ser posterior a fecha fin");
+            return false;
+        }
+
+        if (estado == null || !estado.equals(SeguroSCTR.ESTADO_ACTIVO) && 
+            !estado.equals(SeguroSCTR.ESTADO_VENCIDO) && 
+            !estado.equals(SeguroSCTR.ESTADO_CANCELADO)) {
+            System.err.println("Estado inválido");
+            return false;
+        }
+
+        return true;
+    }
+}

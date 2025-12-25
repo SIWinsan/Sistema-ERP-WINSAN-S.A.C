@@ -1,0 +1,1025 @@
+package com.winsan.ui;
+
+import com.winsan.service.SegurosManager;
+import com.winsan.model.SeguroSCTR;
+import com.winsan.model.SeguroVidaLey;
+import com.winsan.model.Beneficiario;
+import com.winsan.model.Trabajador;
+import com.winsan.dao.TrabajadorDAO;
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Formulario principal para la gestión de seguros (SCTR y Vida Ley).
+ */
+public class SegurosForm extends JFrame {
+
+    // Colores para el diseño
+    private final Color COLOR_PRIMARIO = new Color(41, 128, 185);     // Azul principal
+    private final Color COLOR_SECUNDARIO = new Color(52, 152, 219);   // Azul claro
+    private final Color COLOR_FONDO = new Color(245, 245, 245);       // Gris claro de fondo
+    private final Color COLOR_BOTONES = new Color(46, 204, 113);      // Verde para botones
+    private final Color COLOR_BOTONES_SEC = new Color(241, 196, 15);  // Amarillo para botones secundarios
+    private final Color COLOR_TITULOS = new Color(44, 62, 80);        // Azul oscuro para títulos
+    private final Color COLOR_TABLA_HEADER = new Color(52, 73, 94);   // Azul oscuro para encabezados de tabla
+
+    private SegurosManager segurosManager;
+    private TrabajadorDAO trabajadorDAO;
+    private JTabbedPane tabbedPane;
+
+    // Componentes para SCTR
+    private JTable tablaSCTR;
+    private DefaultTableModel modeloSCTR;
+    private JComboBox<Trabajador> cmbTrabajadorSCTR;
+    private JComboBox<String> cmbTipoSCTR;
+    private JTextField txtFechaInicioSCTR;
+    private JTextField txtFechaFinSCTR;
+    private JComboBox<String> cmbEstadoSCTR;
+
+    // Componentes para Vida Ley
+    private JTable tablaVidaLey;
+    private DefaultTableModel modeloVidaLey;
+    private JTable tablaBeneficiarios;
+    private DefaultTableModel modeloBeneficiarios;
+    private JComboBox<Trabajador> cmbTrabajadorVidaLey;
+    private JTextField txtFechaInicioVidaLey;
+    private JTextField txtFechaFinVidaLey;
+    private JComboBox<String> cmbEstadoVidaLey;
+    private DefaultTableModel modeloBeneficiariosReales;
+private JTable tablaBeneficiariosReales;
+    // Lista temporal de beneficiarios
+    private List<Beneficiario> beneficiariosTemporales;
+
+    public SegurosForm() throws SQLException {
+        initialize();
+        setupComponents();
+        setupLayout();
+        cargarSegurosSCTR();
+        cargarSegurosVidaLey();
+        cargarTrabajadoresEnCombos();
+        
+        setVisible(true);
+    }
+
+    private void initialize() {
+        segurosManager = new SegurosManager();
+        trabajadorDAO = new TrabajadorDAO();
+        beneficiariosTemporales = new ArrayList<>();
+
+        setTitle("Gestión de Seguros - SCTR y Vida Ley");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setExtendedState(JFrame.MAXIMIZED_BOTH); // Maximizar ventana
+        setMinimumSize(new Dimension(800, 600)); // Tamaño mínimo para buena usabilidad
+        setLocationRelativeTo(null); // Centrar en pantalla
+        // Establecer el color de fondo de la ventana principal
+        getContentPane().setBackground(COLOR_FONDO);
+    }
+
+    private void setupComponents() {
+        // Configurar el tabbedPane con estilo
+        tabbedPane = new JTabbedPane();
+        tabbedPane.setBackground(COLOR_FONDO);
+        tabbedPane.setForeground(COLOR_TITULOS);
+        tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 14));
+
+        
+        
+        // Modelo para beneficiarios REALES (los que vienen de BD)
+String[] columnasBenefReales = {"Nombre", "Apellido", "Parentesco", "Porcentaje"};
+modeloBeneficiariosReales = new DefaultTableModel(columnasBenefReales, 0) {
+    @Override
+    public boolean isCellEditable(int row, int column) {
+        return false;
+    }
+};
+tablaBeneficiariosReales = createStyledTable(modeloBeneficiariosReales);
+
+        
+      
+
+
+
+        // Configurar modelos de tabla para SCTR
+        String[] columnasSCTR = {"ID", "ID Trabajador", "Trabajador", "Tipo", "Fecha Inicio",
+            "Fecha Fin", "Estado", "Días Restantes"};
+        modeloSCTR = new DefaultTableModel(columnasSCTR, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tablaSCTR = createStyledTable(modeloSCTR);
+
+        // Configurar modelos de tabla para Vida Ley
+        String[] columnasVidaLey = {"ID", "ID Trabajador", "Trabajador", "Fecha Inicio",
+            "Fecha Fin", "Estado", "Días Restantes"};
+        modeloVidaLey = new DefaultTableModel(columnasVidaLey, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tablaVidaLey = createStyledTable(modeloVidaLey);
+
+        // Después de tablaVidaLey = createStyledTable(modeloVidaLey);
+tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
+    if (!e.getValueIsAdjusting()) {
+        int fila = tablaVidaLey.getSelectedRow();
+        if (fila >= 0) {
+            int idSeguro = (int) modeloVidaLey.getValueAt(fila, 0);
+            cargarBeneficiariosReales(idSeguro);
+        }
+    }
+});
+
+        
+        // Configurar modelo para beneficiarios
+        String[] columnasBeneficiarios = {"Nombre", "Apellido", "Parentesco", "Porcentaje"};
+        modeloBeneficiarios = new DefaultTableModel(columnasBeneficiarios, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        tablaBeneficiarios = createStyledTable(modeloBeneficiarios);
+
+        // Inicializar combos de trabajadores con estilo
+        cmbTrabajadorSCTR = createStyledComboBox();
+        cmbTrabajadorVidaLey = createStyledComboBox();
+
+        // Configurar renderers para mostrar nombres de trabajadores
+        cmbTrabajadorSCTR.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Trabajador) {
+                    Trabajador t = (Trabajador) value;
+                    setText(t.getNombres() + " " + t.getApellidos() + " - " + t.getDni());
+                }
+                if (isSelected) {
+                    setBackground(COLOR_SECUNDARIO);
+                    setForeground(Color.WHITE);
+                } else {
+                    setBackground(Color.WHITE);
+                    setForeground(Color.BLACK);
+                }
+                return this;
+            }
+        });
+
+        
+        
+        cmbTrabajadorVidaLey.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Trabajador) {
+                    Trabajador t = (Trabajador) value;
+                    setText(t.getNombres() + " " + t.getApellidos() + " - " + t.getDni());
+                }
+                if (isSelected) {
+                    setBackground(COLOR_SECUNDARIO);
+                    setForeground(Color.WHITE);
+                } else {
+                    setBackground(Color.WHITE);
+                    setForeground(Color.BLACK);
+                }
+                return this;
+            }
+        });
+
+        // Inicializar componentes de formulario SCTR con estilo
+        cmbTipoSCTR = createStyledComboBox(new String[]{"Salud", "Pensiones", "Doble"});
+        txtFechaInicioSCTR = createStyledTextField(10);
+        txtFechaFinSCTR = createStyledTextField(10);
+        cmbEstadoSCTR = createStyledComboBox(new String[]{"Activo", "Vencido", "Cancelado"});
+
+        // Inicializar componentes de formulario Vida Ley con estilo
+        txtFechaInicioVidaLey = createStyledTextField(10);
+        txtFechaFinVidaLey = createStyledTextField(10);
+        cmbEstadoVidaLey = createStyledComboBox(new String[]{"Activo", "Vencido", "Cancelado"});
+
+        // Establecer fechas por defecto
+        String fechaHoy = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        String fechaAnio = LocalDate.now().plusYears(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+
+        txtFechaInicioSCTR.setText(fechaHoy);
+        txtFechaFinSCTR.setText(fechaAnio);
+        txtFechaInicioVidaLey.setText(fechaHoy);
+        txtFechaFinVidaLey.setText(fechaAnio);
+    }
+
+    private void cargarBeneficiariosReales(int idSeguroVidaLey) {
+    modeloBeneficiariosReales.setRowCount(0);
+
+    try {
+        List<Beneficiario> lista = segurosManager.listarBeneficiario(idSeguroVidaLey);
+
+        for (Beneficiario b : lista) {
+            modeloBeneficiariosReales.addRow(new Object[]{
+                b.getNombres(),
+                b.getApellidos(),
+                b.getParentesco(),
+                b.getPorcentaje()
+            });
+        }
+
+    } catch (Exception ex) {
+        JOptionPane.showMessageDialog(this, 
+            "Error cargando beneficiarios reales: " + ex.getMessage(), 
+            "Error", 
+            JOptionPane.ERROR_MESSAGE);
+    }
+}
+    // Métodos auxiliares para crear componentes con estilo
+    private JTable createStyledTable(DefaultTableModel model) {
+        JTable table = new JTable(model);
+        table.setRowHeight(25);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+        table.getTableHeader().setBackground(COLOR_TABLA_HEADER);
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.setSelectionBackground(COLOR_SECUNDARIO);
+        table.setSelectionForeground(Color.WHITE);
+        table.setGridColor(new Color(200, 200, 200));
+        table.setShowGrid(true);
+        return table;
+    }
+
+    private JComboBox<String> createStyledComboBox(String[] items) {
+        JComboBox<String> combo = new JComboBox<>(items);
+        styleComboBox(combo);
+        return combo;
+    }
+    
+    
+
+    private JComboBox<Trabajador> createStyledComboBox() {
+        JComboBox<Trabajador> combo = new JComboBox<>();
+        styleComboBox(combo);
+        return combo;
+    }
+
+    private void styleComboBox(JComboBox<?> combo) {
+        combo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        combo.setBackground(Color.WHITE);
+        combo.setForeground(Color.BLACK);
+        combo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
+    }
+
+    private JTextField createStyledTextField(int columns) {
+        JTextField textField = new JTextField(columns);
+        textField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        textField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
+        return textField;
+    }
+
+    private JButton createPrimaryButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setBackground(COLOR_BOTONES);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        // Efecto hover
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES.brighter());
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES);
+            }
+        });
+
+        return button;
+    }
+
+    private JButton createSecondaryButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setBackground(COLOR_BOTONES_SEC);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        // Efecto hover
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES_SEC.brighter());
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES_SEC);
+            }
+        });
+
+        return button;
+    }
+
+    private void cargarTrabajadoresEnCombos() {
+        List<Trabajador> trabajadores = trabajadorDAO.obtenerTodos();
+
+        // Limpiar combos
+        cmbTrabajadorSCTR.removeAllItems();
+        cmbTrabajadorVidaLey.removeAllItems();
+
+        // Agregar trabajadores a los combos
+        for (Trabajador trabajador : trabajadores) {
+            cmbTrabajadorSCTR.addItem(trabajador);
+            cmbTrabajadorVidaLey.addItem(trabajador);
+        }
+    }
+
+  private void setupLayout() {
+    setLayout(new BorderLayout());
+
+    // ----------- PANEL SCTR (NO SE MODIFICA) -----------
+    JPanel panelSCTR = new JPanel(new BorderLayout(10, 10));
+    panelSCTR.setBackground(COLOR_FONDO);
+    panelSCTR.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+    panelSCTR.add(crearFormularioSCTR(), BorderLayout.NORTH);
+    panelSCTR.add(new JScrollPane(tablaSCTR), BorderLayout.CENTER);
+
+
+
+   // ----------- NUEVO PANEL VIDA LEY (CORREGIDO REAL) -----------
+JPanel panelVidaLey = new JPanel(new BorderLayout(10, 10));
+panelVidaLey.setBackground(COLOR_FONDO);
+panelVidaLey.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+// Parte superior → formulario
+panelVidaLey.add(crearFormularioVidaLey(), BorderLayout.NORTH);
+
+// SPLIT 1 (Horizontal): Tabla Vida Ley | Tabla Beneficiarios Reales
+JSplitPane splitHorizontal = new JSplitPane(
+        JSplitPane.HORIZONTAL_SPLIT,
+        new JScrollPane(tablaVidaLey),
+        new JScrollPane(tablaBeneficiariosReales)
+);
+splitHorizontal.setResizeWeight(0.6);
+
+// SPLIT 2 (Vertical): (lo anterior) arriba | (tabla temporal) abajo
+JSplitPane splitFinal = new JSplitPane(
+        JSplitPane.VERTICAL_SPLIT,
+        splitHorizontal,
+        new JScrollPane(tablaBeneficiarios)   // BENEFICIARIOS TEMPORALES
+);
+splitFinal.setResizeWeight(0.7);
+
+// Agregar al panel final
+panelVidaLey.add(splitFinal, BorderLayout.CENTER);
+
+
+    // ----------- AGREGAR PESTAÑAS -----------
+    tabbedPane.addTab("Seguro SCTR", panelSCTR);
+    tabbedPane.addTab("Seguro Vida Ley", panelVidaLey);
+
+    add(tabbedPane, BorderLayout.CENTER);
+
+    // ----------- TOOLBAR (NO SE MODIFICA) -----------
+    add(crearToolBar(), BorderLayout.NORTH);
+}
+
+
+    private JPanel crearFormularioSCTR() {
+        JPanel panel = new JPanel(new GridLayout(2, 1, 5, 5));
+        panel.setBackground(COLOR_FONDO);
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(COLOR_PRIMARIO, 2),
+                "Registro de Seguro SCTR",
+                TitledBorder.LEFT,
+                TitledBorder.TOP,
+                new Font("Segoe UI", Font.BOLD, 12),
+                COLOR_TITULOS
+        ));
+
+        JPanel fila1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        fila1.setBackground(COLOR_FONDO);
+        fila1.add(createStyledLabel("Trabajador:"));
+        fila1.add(cmbTrabajadorSCTR);
+        fila1.add(createStyledLabel("Tipo:"));
+        fila1.add(cmbTipoSCTR);
+
+        JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        fila2.setBackground(COLOR_FONDO);
+        fila2.add(createStyledLabel("Fecha Inicio:"));
+        fila2.add(txtFechaInicioSCTR);
+        fila2.add(createStyledLabel("Fecha Fin:"));
+        fila2.add(txtFechaFinSCTR);
+        fila2.add(createStyledLabel("Estado:"));
+        fila2.add(cmbEstadoSCTR);
+
+        JButton btnGuardarSCTR = createPrimaryButton("Guardar SCTR");
+        btnGuardarSCTR.addActionListener(e -> guardarSCTR());
+        fila2.add(btnGuardarSCTR);
+
+        JButton btnBuscarSCTR = createSecondaryButton("Buscar por Trabajador");
+        btnBuscarSCTR.addActionListener(e -> buscarSCTRPorTrabajador());
+        fila2.add(btnBuscarSCTR);
+
+        panel.add(fila1);
+        panel.add(fila2);
+
+        return panel;
+    }
+
+    private JLabel createStyledLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setForeground(COLOR_TITULOS);
+        return label;
+    }
+
+    private JPanel crearFormularioVidaLey() {
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        panel.setBackground(COLOR_FONDO);
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(COLOR_PRIMARIO, 2),
+                "Registro de Seguro Vida Ley",
+                TitledBorder.LEFT,
+                TitledBorder.TOP,
+                new Font("Segoe UI", Font.BOLD, 12),
+                COLOR_TITULOS
+        ));
+
+        JPanel formulario = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        formulario.setBackground(COLOR_FONDO);
+        formulario.add(createStyledLabel("Trabajador:"));
+        formulario.add(cmbTrabajadorVidaLey);
+        formulario.add(createStyledLabel("Fecha Inicio:"));
+        formulario.add(txtFechaInicioVidaLey);
+        formulario.add(createStyledLabel("Fecha Fin:"));
+        formulario.add(txtFechaFinVidaLey);
+        formulario.add(createStyledLabel("Estado:"));
+        formulario.add(cmbEstadoVidaLey);
+
+        JButton btnGuardarVidaLey = createPrimaryButton("Guardar Vida Ley");
+        btnGuardarVidaLey.addActionListener(e -> guardarVidaLey());
+        formulario.add(btnGuardarVidaLey);
+
+        JButton btnBuscarVidaLey = createSecondaryButton("Buscar por Trabajador");
+        btnBuscarVidaLey.addActionListener(e -> buscarVidaLeyPorTrabajador());
+        formulario.add(btnBuscarVidaLey);
+
+        // Panel para gestión de beneficiarios
+        JPanel panelBeneficiarios = new JPanel(new BorderLayout());
+        panelBeneficiarios.setBackground(COLOR_FONDO);
+        panelBeneficiarios.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(COLOR_PRIMARIO, 2),
+                "Beneficiarios",
+                TitledBorder.LEFT,
+                TitledBorder.TOP,
+                new Font("Segoe UI", Font.BOLD, 12),
+                COLOR_TITULOS
+        ));
+
+        JPanel controlesBeneficiarios = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        controlesBeneficiarios.setBackground(COLOR_FONDO);
+        JButton btnAgregarBeneficiario = createPrimaryButton("+ Agregar Beneficiario");
+        btnAgregarBeneficiario.addActionListener(e -> agregarBeneficiario());
+        controlesBeneficiarios.add(btnAgregarBeneficiario);
+
+        JButton btnEliminarBeneficiario = createSecondaryButton("- Eliminar Beneficiario");
+        btnEliminarBeneficiario.addActionListener(e -> eliminarBeneficiario());
+        controlesBeneficiarios.add(btnEliminarBeneficiario);
+
+        JButton btnLimpiarBeneficiarios = createSecondaryButton("Limpiar Lista");
+        btnLimpiarBeneficiarios.addActionListener(e -> limpiarBeneficiarios());
+        controlesBeneficiarios.add(btnLimpiarBeneficiarios);
+
+        panelBeneficiarios.add(controlesBeneficiarios, BorderLayout.NORTH);
+        panelBeneficiarios.add(new JScrollPane(tablaBeneficiarios), BorderLayout.CENTER);
+
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, formulario, panelBeneficiarios);
+        split.setResizeWeight(0.3);
+        split.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+
+        panel.add(split, BorderLayout.CENTER);
+
+        return panel;
+    }
+
+    private JToolBar crearToolBar() {
+        JToolBar toolBar = new JToolBar();
+        toolBar.setFloatable(false);
+        toolBar.setBackground(COLOR_PRIMARIO);
+        toolBar.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+
+        JButton btnTodosSCTR = createToolbarButton("Todos SCTR");
+        btnTodosSCTR.addActionListener(e -> cargarSegurosSCTR());
+        toolBar.add(btnTodosSCTR);
+
+        JButton btnActivosSCTR = createToolbarButton("SCTR Activos");
+        btnActivosSCTR.addActionListener(e -> cargarSCTRActivos());
+        toolBar.add(btnActivosSCTR);
+
+        JButton btnProximosSCTR = createToolbarButton("SCTR Próximos a Vencer");
+        btnProximosSCTR.addActionListener(e -> cargarSCTRProximosAVencer());
+        toolBar.add(btnProximosSCTR);
+
+        toolBar.addSeparator();
+
+        JButton btnTodosVidaLey = createToolbarButton("Todos Vida Ley");
+        btnTodosVidaLey.addActionListener(e -> {
+            try {
+                cargarSegurosVidaLey();
+            } catch (SQLException ex) {
+                Logger.getLogger(SegurosForm.class.getName()).log(Level.SEVERE, null, ex);
+            }
+        });
+        toolBar.add(btnTodosVidaLey);
+
+        JButton btnActivosVidaLey = createToolbarButton("Vida Ley Activos");
+        btnActivosVidaLey.addActionListener(e -> cargarVidaLeyActivos());
+        toolBar.add(btnActivosVidaLey);
+
+        return toolBar;
+    }
+
+    private JButton createToolbarButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setBackground(Color.WHITE);
+        button.setForeground(COLOR_PRIMARIO);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        // Efecto hover
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_SECUNDARIO);
+                button.setForeground(Color.WHITE);
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(Color.WHITE);
+                button.setForeground(COLOR_PRIMARIO);
+            }
+        });
+
+        return button;
+    }
+
+    // Métodos para SCTR
+    private void cargarSegurosSCTR() {
+        modeloSCTR.setRowCount(0);
+        List<SeguroSCTR> seguros = segurosManager.obtenerTodosSCTR();
+        actualizarTablaSCTR(seguros);
+    }
+
+    private void cargarSCTRActivos() {
+        modeloSCTR.setRowCount(0);
+        List<SeguroSCTR> seguros = segurosManager.obtenerSCTRActivos();
+        actualizarTablaSCTR(seguros);
+    }
+
+    private void cargarSCTRProximosAVencer() {
+        modeloSCTR.setRowCount(0);
+        List<SeguroSCTR> seguros = segurosManager.obtenerSCTRProximosAVencer();
+        actualizarTablaSCTR(seguros);
+    }
+
+    private void buscarSCTRPorTrabajador() {
+        Trabajador trabajadorSeleccionado = (Trabajador) cmbTrabajadorSCTR.getSelectedItem();
+        if (trabajadorSeleccionado != null) {
+            List<SeguroSCTR> seguros = segurosManager.obtenerSCTRPorTrabajador(trabajadorSeleccionado.getIdTrabajador());
+            actualizarTablaSCTR(seguros);
+        } else {
+            JOptionPane.showMessageDialog(this, "Seleccione un trabajador", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void guardarSCTR() {
+        try {
+            Trabajador trabajador = (Trabajador) cmbTrabajadorSCTR.getSelectedItem();
+            if (trabajador == null) {
+                JOptionPane.showMessageDialog(this, "Seleccione un trabajador", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            int idTrabajador = trabajador.getIdTrabajador();
+            String tipo = (String) cmbTipoSCTR.getSelectedItem();
+            LocalDate fechaInicio = parseFecha(txtFechaInicioSCTR.getText().trim());
+            LocalDate fechaFin = parseFecha(txtFechaFinSCTR.getText().trim());
+            String estado = (String) cmbEstadoSCTR.getSelectedItem();
+
+            int id = segurosManager.registrarSCTR(idTrabajador, tipo, fechaInicio, fechaFin, estado);
+            if (id > 0) {
+                JOptionPane.showMessageDialog(this, "Seguro SCTR registrado exitosamente");
+                limpiarFormularioSCTR();
+                cargarSegurosSCTR();
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // Métodos para Vida Ley
+    private void cargarSegurosVidaLey() throws SQLException {
+        modeloVidaLey.setRowCount(0);
+        List<SeguroVidaLey> seguros = segurosManager.obtenerTodosVidaLey();
+        actualizarTablaVidaLey(seguros);
+    }
+
+    private void cargarVidaLeyActivos() {
+        modeloVidaLey.setRowCount(0);
+        List<SeguroVidaLey> seguros = segurosManager.obtenerVidaLeyActivos();
+        actualizarTablaVidaLey(seguros);
+    }
+
+    private void buscarVidaLeyPorTrabajador() {
+        Trabajador trabajadorSeleccionado = (Trabajador) cmbTrabajadorVidaLey.getSelectedItem();
+        if (trabajadorSeleccionado != null) {
+            List<SeguroVidaLey> seguros = segurosManager.obtenerVidaLeyPorTrabajador(trabajadorSeleccionado.getIdTrabajador());
+            actualizarTablaVidaLey(seguros);
+
+            // Cargar beneficiarios si hay un seguro seleccionado
+            if (seguros.size() == 1) {
+                cargarBeneficiarios(seguros.get(0).getIdSeguroVidaLey());
+            } else {
+                limpiarTablaBeneficiarios();
+            }
+        } else {
+            JOptionPane.showMessageDialog(this, "Seleccione un trabajador", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void guardarVidaLey() {
+        try {
+            Trabajador trabajador = (Trabajador) cmbTrabajadorVidaLey.getSelectedItem();
+            if (trabajador == null) {
+                JOptionPane.showMessageDialog(this, "Seleccione un trabajador", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            // Validar beneficiarios
+            if (!validarBeneficiarios()) {
+                return;
+            }
+
+            LocalDate fechaInicio = parseFecha(txtFechaInicioVidaLey.getText().trim());
+            LocalDate fechaFin = parseFecha(txtFechaFinVidaLey.getText().trim());
+            String estado = (String) cmbEstadoVidaLey.getSelectedItem();
+
+            int idSeguro = segurosManager.registrarVidaLey(
+                    trabajador.getIdTrabajador(), fechaInicio, fechaFin, estado, beneficiariosTemporales);
+
+            if (idSeguro > 0) {
+                JOptionPane.showMessageDialog(this, "Seguro Vida Ley registrado exitosamente");
+                limpiarFormularioVidaLey();
+                cargarSegurosVidaLey();
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void agregarBeneficiario() {
+        BeneficiarioDialog dialog = new BeneficiarioDialog(this);
+        dialog.setVisible(true);
+
+        if (dialog.isAceptado()) {
+            Beneficiario beneficiario = dialog.getBeneficiario();
+            beneficiariosTemporales.add(beneficiario);
+            actualizarTablaBeneficiarios();
+        }
+    }
+
+    private void eliminarBeneficiario() {
+        int selectedRow = tablaBeneficiarios.getSelectedRow();
+        if (selectedRow >= 0 && selectedRow < beneficiariosTemporales.size()) {
+            beneficiariosTemporales.remove(selectedRow);
+            actualizarTablaBeneficiarios();
+        } else {
+            JOptionPane.showMessageDialog(this, "Seleccione un beneficiario para eliminar", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void limpiarBeneficiarios() {
+        beneficiariosTemporales.clear();
+        actualizarTablaBeneficiarios();
+    }
+
+    private boolean validarBeneficiarios() {
+        if (beneficiariosTemporales.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Debe agregar al menos un beneficiario", "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+
+        double totalPorcentaje = 0;
+        for (Beneficiario b : beneficiariosTemporales) {
+            totalPorcentaje += b.getPorcentaje();
+        }
+
+        if (Math.abs(totalPorcentaje - 100.0) > 0.01) {
+            JOptionPane.showMessageDialog(this,
+                    "La suma de porcentajes debe ser 100%. Actual: " + totalPorcentaje + "%",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void actualizarTablaBeneficiarios() {
+        modeloBeneficiarios.setRowCount(0);
+        for (Beneficiario beneficiario : beneficiariosTemporales) {
+            modeloBeneficiarios.addRow(new Object[]{
+                beneficiario.getNombres(),
+                beneficiario.getApellidos(),
+                beneficiario.getParentesco(),
+                beneficiario.getPorcentaje() + "%"
+            });
+        }
+    }
+
+    private void cargarBeneficiarios(int idSeguroVidaLey) {
+    limpiarTablaBeneficiarios();
+
+    // Aquí sí usas el manager que ya existe en la clase
+    List<Beneficiario> lista = segurosManager.obtenerBeneficiariosPorSeguro(idSeguroVidaLey);
+
+    if (lista == null || lista.isEmpty()) return;
+
+    for (Beneficiario b : lista) {
+        modeloBeneficiarios.addRow(new Object[]{
+                b.getNombres(),
+                b.getApellidos(),
+                b.getParentesco(),
+                b.getPorcentaje()
+        });
+    }
+}
+
+    private void limpiarTablaBeneficiarios() {
+        beneficiariosTemporales.clear();
+        modeloBeneficiarios.setRowCount(0);
+    }
+
+    // Métodos utilitarios
+    private void actualizarTablaSCTR(List<SeguroSCTR> seguros) {
+        modeloSCTR.setRowCount(0);
+        for (SeguroSCTR seguro : seguros) {
+            Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
+            String nombreTrabajador = trabajador != null
+                    ? trabajador.getNombres() + " " + trabajador.getApellidos() : "N/A";
+
+            modeloSCTR.addRow(new Object[]{
+                seguro.getIdSeguroSctr(),
+                seguro.getIdTrabajador(),
+                nombreTrabajador,
+                seguro.getTipoSctr(),
+                seguro.getFechaInicio().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                seguro.getFechaFin() != null ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "N/A",
+                seguro.getEstado(),
+                seguro.getFechaFin() != null ? seguro.diasHastaVencimiento() + " días" : "Sin fecha fin"
+            });
+        }
+    }
+
+    private void actualizarTablaVidaLey(List<SeguroVidaLey> seguros) {
+        modeloVidaLey.setRowCount(0);
+        for (SeguroVidaLey seguro : seguros) {
+            Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
+            String nombreTrabajador = trabajador != null
+                    ? trabajador.getNombres() + " " + trabajador.getApellidos() : "N/A";
+
+            modeloVidaLey.addRow(new Object[]{
+                seguro.getIdSeguroVidaLey(),
+                seguro.getIdTrabajador(),
+                nombreTrabajador,
+                seguro.getFechaInicio().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                seguro.getFechaFin() != null ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "N/A",
+                seguro.getEstado(),
+                seguro.getFechaFin() != null ? seguro.diasHastaVencimiento() + " días" : "Sin fecha fin"
+            });
+        }
+    }
+
+    private LocalDate parseFecha(String fechaStr) throws Exception {
+        try {
+            String[] partes = fechaStr.split("/");
+            if (partes.length != 3) {
+                throw new Exception("Formato de fecha inválido. Use dd/mm/aaaa");
+            }
+
+            int dia = Integer.parseInt(partes[0]);
+            int mes = Integer.parseInt(partes[1]);
+            int anio = Integer.parseInt(partes[2]);
+
+            return LocalDate.of(anio, mes, dia);
+        } catch (Exception e) {
+            throw new Exception("Formato de fecha inválido. Use dd/mm/aaaa");
+        }
+    }
+
+    private void limpiarFormularioSCTR() {
+        cmbTrabajadorSCTR.setSelectedIndex(-1);
+        txtFechaInicioSCTR.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        txtFechaFinSCTR.setText(LocalDate.now().plusYears(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        cmbTipoSCTR.setSelectedIndex(0);
+        cmbEstadoSCTR.setSelectedIndex(0);
+    }
+
+    private void limpiarFormularioVidaLey() {
+        cmbTrabajadorVidaLey.setSelectedIndex(-1);
+        txtFechaInicioVidaLey.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        txtFechaFinVidaLey.setText(LocalDate.now().plusYears(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        cmbEstadoVidaLey.setSelectedIndex(0);
+        limpiarTablaBeneficiarios();
+    }
+}
+
+
+
+class BeneficiarioDialog extends JDialog {
+
+    // Colores para el diseño
+    private final Color COLOR_PRIMARIO = new Color(41, 128, 185);
+    private final Color COLOR_BOTONES = new Color(46, 204, 113);
+    private final Color COLOR_BOTONES_SEC = new Color(241, 196, 15);
+    private final Color COLOR_TITULOS = new Color(44, 62, 80);
+    private final Color COLOR_FONDO = new Color(245, 245, 245);
+
+    private JTextField txtNombres;
+    private JTextField txtApellidos;
+    private JTextField txtParentesco;
+    private JSpinner spnPorcentaje;
+    private boolean aceptado = false;
+    private Beneficiario beneficiario;
+
+    public BeneficiarioDialog(JFrame parent) {
+        super(parent, "Agregar Beneficiario", true);
+        setSize(400, 250);
+        setLocationRelativeTo(parent);
+        getContentPane().setBackground(COLOR_FONDO);
+        setLayout(new GridLayout(5, 2, 10, 10));
+        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
+        // Componentes
+        add(createStyledLabel("Nombres:"));
+        txtNombres = createStyledTextField();
+        add(txtNombres);
+
+        add(createStyledLabel("Apellidos:"));
+        txtApellidos = createStyledTextField();
+        add(txtApellidos);
+
+        add(createStyledLabel("Parentesco:"));
+        txtParentesco = createStyledTextField();
+        add(txtParentesco);
+
+        add(createStyledLabel("Porcentaje (%):"));
+        spnPorcentaje = new JSpinner(new SpinnerNumberModel(0.0, 0.0, 100.0, 1.0));
+        styleSpinner(spnPorcentaje);
+        add(spnPorcentaje);
+
+        // Botones
+        JButton btnAceptar = createPrimaryButton("Aceptar");
+        btnAceptar.addActionListener(e -> aceptar());
+        add(btnAceptar);
+
+        JButton btnCancelar = createSecondaryButton("Cancelar");
+        btnCancelar.addActionListener(e -> cancelar());
+        add(btnCancelar);
+    }
+
+    private JLabel createStyledLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setForeground(COLOR_TITULOS);
+        return label;
+    }
+
+    private JTextField createStyledTextField() {
+        JTextField textField = new JTextField();
+        textField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        textField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
+        return textField;
+    }
+
+    private void styleSpinner(JSpinner spinner) {
+        spinner.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        spinner.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
+    }
+
+    private JButton createPrimaryButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setBackground(COLOR_BOTONES);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES.brighter());
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES);
+            }
+        });
+
+        return button;
+    }
+
+
+
+
+    private JButton createSecondaryButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setBackground(COLOR_BOTONES_SEC);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES_SEC.brighter());
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(COLOR_BOTONES_SEC);
+            }
+        });
+
+        return button;
+    }
+
+    private void aceptar() {
+        if (validarCampos()) {
+            beneficiario = new Beneficiario();
+            beneficiario.setNombres(txtNombres.getText().trim());
+            beneficiario.setApellidos(txtApellidos.getText().trim());
+            beneficiario.setParentesco(txtParentesco.getText().trim());
+            beneficiario.setPorcentaje((Double) spnPorcentaje.getValue());
+            aceptado = true;
+            dispose();
+        }
+    }
+
+    private void cancelar() {
+        aceptado = false;
+        dispose();
+    }
+
+    private boolean validarCampos() {
+        if (txtNombres.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Ingrese los nombres del beneficiario");
+            return false;
+        }
+        if (txtApellidos.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Ingrese los apellidos del beneficiario");
+            return false;
+        }
+        if (txtParentesco.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Ingrese el parentesco");
+            return false;
+        }
+        double porcentaje = (Double) spnPorcentaje.getValue();
+        if (porcentaje <= 0) {
+            JOptionPane.showMessageDialog(this, "El porcentaje debe ser mayor a 0");
+            return false;
+        }
+        return true;
+    }
+
+    public boolean isAceptado() {
+        return aceptado;
+    }
+
+    public Beneficiario getBeneficiario() {
+        return beneficiario;
+    }
+}
+    
