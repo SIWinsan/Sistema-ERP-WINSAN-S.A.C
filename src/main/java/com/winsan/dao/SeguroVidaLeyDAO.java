@@ -247,7 +247,6 @@ public class SeguroVidaLeyDAO {
 
             while (rs.next()) {
                 SeguroVidaLey seguro = mapearResultSet(rs);
-                seguro.setBeneficiarios(beneficiarioDAO.obtenerPorSeguro(seguro.getIdSeguroVidaLey()));
                 seguros.add(seguro);
             }
         } catch (SQLException e) {
@@ -305,7 +304,6 @@ public class SeguroVidaLeyDAO {
 
             while (rs.next()) {
                 SeguroVidaLey seguro = mapearResultSet(rs);
-                seguro.setBeneficiarios(beneficiarioDAO.obtenerPorSeguro(seguro.getIdSeguroVidaLey()));
                 seguros.add(seguro);
             }
         } catch (SQLException e) {
