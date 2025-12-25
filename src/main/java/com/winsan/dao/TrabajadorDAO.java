@@ -6,7 +6,7 @@ import com.winsan.util.DatabaseConnection;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-
+//prueba del git y tanta vaina 
 /**
  * Clase DAO (Data Access Object) para la entidad Trabajador.
  * Maneja todas las operaciones CRUD relacionadas con trabajadores.

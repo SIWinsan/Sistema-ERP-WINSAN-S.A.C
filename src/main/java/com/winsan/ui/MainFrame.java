@@ -98,7 +98,8 @@ public class MainFrame extends JFrame {
     }
 });
 
-        
+desktopPane = new JDesktopPane();
+desktopPane.setBackground(backgroundLight);
         
         setExtendedState(JFrame.MAXIMIZED_BOTH);
         setLocationRelativeTo(null);
