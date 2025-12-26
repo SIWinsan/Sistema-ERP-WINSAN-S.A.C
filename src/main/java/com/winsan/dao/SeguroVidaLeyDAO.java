@@ -312,4 +312,50 @@ public class SeguroVidaLeyDAO {
         return seguros;
     }
 
+    
+    public boolean seguroActivo(int idSeguroVidaLey) throws SQLException{
+        String sql = "SELECT estado FROM segurovidaley WHERE id_seguro_vida_ley = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, idSeguroVidaLey);
+            try(ResultSet rs = stmt.executeQuery()){
+                if(rs.next()){
+                    String estado = rs.getString("estado");
+                    return estado == "Activo";
+                }
+            }
+        }catch(SQLException e){
+            System.out.println("Error al verificar estaod de seguro vida Ley: " + e.getMessage());
+            
+            
+        }
+        return false;
+    }
+    
+    
+    public boolean estadoVencido(int idSeguroVidaLey) throws SQLException{
+        String sql = "UPDATE segurovidaley SET estado = ? WHERE id_Seguro_Vida_Ley = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setString(1, "Vencido");
+            stmt.setInt(2, idSeguroVidaLey);
+            
+           int count = stmt.executeUpdate();
+           
+           return count >0;
+               
+            }catch(SQLException e){
+                System.out.println("Error al poner el estado del seguro Vida Ley en inactivo: " + e.getMessage());
+        }
+        return false;
+    }
+    
+    
+    
 }
+
+
+
+

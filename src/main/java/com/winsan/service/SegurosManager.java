@@ -136,10 +136,10 @@ public List<SeguroVidaLey> obtenerVidaLeyActivos() {
 /**
  * Obtiene todos los seguros Vida Ley.
  */
-public List<SeguroVidaLey> obtenerTodosVidaLey() {
+public List<SeguroVidaLey> obtenerTodosVidaLey() throws SQLException {
     // Necesitamos implementar este método en SeguroVidaLeyDAO
-    SeguroVidaLeyDAO vidaLeyDAO = new SeguroVidaLeyDAO();
-    return vidaLeyDAO.listarTodos();
+   SeguroVidaLeyManager seguro = new SeguroVidaLeyManager();
+    return seguro.obtenerTodosLosSegurosVidaLey();
 }
 
 public List<Beneficiario> listarBeneficiario(int idSeguro) throws SQLException {

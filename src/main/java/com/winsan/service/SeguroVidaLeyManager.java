@@ -3,7 +3,9 @@ package com.winsan.service;
 import com.winsan.dao.SeguroVidaLeyDAO;
 import com.winsan.model.SeguroVidaLey;
 import com.winsan.model.Beneficiario;
+import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -69,10 +71,35 @@ public class SeguroVidaLeyManager {
     /**
      * Obtiene todos los Seguros de Vida Ley.
      */
-    public List<SeguroVidaLey> obtenerTodosLosSegurosVidaLey() {
-        return seguroVidaLeyDAO.listarTodos();
+    public List<SeguroVidaLey> obtenerTodosLosSegurosVidaLey() throws SQLException {
+        
+        System.out.println("El usuario entró a Obtener todos los seguros vida ley");
+        List <SeguroVidaLey> seguro = seguroVidaLeyDAO.listarTodos();
+       
+         for(SeguroVidaLey seguros: seguro){
+            if(seguros.estaVencido()){
+                seguroVidaLeyDAO.estadoVencido(seguros.getIdSeguroVidaLey());
+                System.out.println("Seguro actualizado a vencido");
+            }
+         }
+        
+        return seguro;
     }
-
+    /*
+    public List<SeguroVidaLey> obtenerTodosLosSegurosVidaLey() throws SQLException {
+        
+        System.out.println("El usuario entró a Obtener todos los seguros vida ley");
+        List <SeguroVidaLey> seguro = seguroVidaLeyDAO.listarTodos();
+        for(SeguroVidaLey seguros: seguro){
+            if(seguros.estaVencido()){
+                seguroVidaLeyDAO.estadoVencido(seguros.getIdSeguroVidaLey());
+                System.out.println("Seguro actualizado a vencido");
+            }
+          seguro.add(seguros); 
+        }
+        return seguro;
+    }
+*/
     /**
      * Obtiene Seguros de Vida Ley activos.
      */
@@ -107,6 +134,18 @@ public class SeguroVidaLeyManager {
         List<SeguroVidaLey> seguros = seguroVidaLeyDAO.obtenerPorTrabajador(idTrabajador);
         for (SeguroVidaLey seguro : seguros) {
             if (seguro.estaActivo()) {
+                return seguro;
+            }
+        }
+        return null;
+    }
+    
+    
+    public SeguroVidaLey EstadoVencido(int idTrabajador) throws SQLException{
+        List <SeguroVidaLey> seguros = seguroVidaLeyDAO.obtenerPorTrabajador(idTrabajador);
+        for(SeguroVidaLey seguro : seguros){
+            if(seguro.estaVencido()){
+                seguroVidaLeyDAO.estadoVencido(idTrabajador);
                 return seguro;
             }
         }
@@ -159,7 +198,7 @@ public class SeguroVidaLeyManager {
 
         return true;
     }
-    
+
     public List<Beneficiario> obtenerBeneficiariosPorSeguro(int idSeguro) {
     SeguroVidaLey seguro = seguroVidaLeyDAO.buscarPorId(idSeguro);
     return seguro != null ? seguro.getBeneficiarios() : List.of();
