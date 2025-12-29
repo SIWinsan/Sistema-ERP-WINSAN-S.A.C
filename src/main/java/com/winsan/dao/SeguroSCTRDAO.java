@@ -98,7 +98,7 @@ public class SeguroSCTRDAO {
      */
     public List<SeguroSCTR> obtenerActivos() {
         List<SeguroSCTR> seguros = new ArrayList<>();
-        String sql = "SELECT * FROM SeguroSCTR WHERE estado = 'Activo' ORDER BY fecha_inicio DESC";
+        String sql = "SELECT * FROM SeguroSCTR WHERE estado = 'Activo' ORDER BY id_seguro_sctr DESC";
         
         try (Connection conn = dbConnection.getConnection();
              Statement stmt = conn.createStatement();
@@ -197,9 +197,28 @@ public class SeguroSCTRDAO {
             /**
  * Obtiene todos los Seguros SCTR.
  */
+    
+    public boolean estaVencidoAc (int id_segurosrct) throws SQLException{
+        
+        String sql = "UPDATE segurosctr SET estado = ? WHERE id_seguro_sctr = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            
+            stmt.setString(1, "Vencido");
+            stmt.setInt(2, id_segurosrct);
+            
+            return stmt.executeUpdate() > 0;
+        }catch(SQLException e ){
+            System.out.println("Error al actualizar la el estado del seguro SCRT: " + e.getMessage());
+        }
+        return false;
+    }
+    
+    
 public List<SeguroSCTR> listarTodos() {
     List<SeguroSCTR> seguros = new ArrayList<>();
-    String sql = "SELECT * FROM SeguroSCTR ORDER BY fecha_inicio DESC";
+    String sql = "SELECT * FROM SeguroSCTR ORDER BY id_seguro_sctr DESC";
     
     try (Connection conn = dbConnection.getConnection();
          Statement stmt = conn.createStatement();

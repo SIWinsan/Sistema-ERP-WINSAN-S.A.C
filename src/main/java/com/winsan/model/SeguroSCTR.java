@@ -12,7 +12,7 @@ public class SeguroSCTR {
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
     private String estado;
-
+    
     // Tipos de SCTR
     public static final String TIPO_SALUD = "Salud";
     public static final String TIPO_PENSIONES = "Pensiones";
@@ -74,6 +74,9 @@ public class SeguroSCTR {
         return LocalDate.now().until(fechaFin).getDays();
     }
 
+    
+    
+    
     @Override
     public String toString() {
         return "SeguroSCTR{" +

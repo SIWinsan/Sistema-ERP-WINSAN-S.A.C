@@ -110,10 +110,10 @@ private final BeneficiarioDAO beneficiarioDAO;
     /**
  * Obtiene todos los seguros SCTR.
  */
-public List<SeguroSCTR> obtenerTodosSCTR() {
+public List<SeguroSCTR> obtenerTodosSCTR() throws SQLException {
     // Necesitamos implementar este método en SeguroSCTRDAO
-    SeguroSCTRDAO sctrDAO = new SeguroSCTRDAO();
-    return sctrDAO.listarTodos();
+    
+    return sctrManager.obtenerTodosLosSegurosSCTR();
 }
 
 /**

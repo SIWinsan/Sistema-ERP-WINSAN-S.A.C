@@ -2,9 +2,10 @@ package com.winsan.service;
 
 import com.winsan.dao.SeguroSCTRDAO;
 import com.winsan.model.SeguroSCTR;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
-
+import com.winsan.util.Logger;
 /**
  * Manager para la gestión de la lógica de negocio de Seguros SCTR.
  */
@@ -78,12 +79,7 @@ public class SeguroSCTRManager {
     /**
      * Obtiene todos los Seguros SCTR.
      */
-    public List<SeguroSCTR> obtenerTodosLosSegurosSCTR() {
-        // Este método necesita ser implementado en el DAO
-        // Por ahora retornamos los activos como placeholder
-        return seguroSCTRDAO.obtenerActivos();
-    }
-
+  
     /**
      * Elimina un Seguro SCTR.
      */
@@ -152,5 +148,32 @@ public class SeguroSCTRManager {
         }
 
         return true;
+    }
+    
+   
+    
+    public List<SeguroSCTR> obtenerTodosLosSegurosSCTR() throws SQLException{
+        Logger.numeral();
+        Logger.titulo("(Entrando a) Obteniendo todos los Seguros SCTR...");
+        
+       
+        Logger.titulo("Validando estado de los seguros...");
+        List<SeguroSCTR> seguros = seguroSCTRDAO.listarTodos();
+        for(SeguroSCTR seguro: seguros){
+            Logger.info("Seguro ID: " + seguro.getIdTrabajador());
+            Logger.info("Fecha fin: " + seguro.getFechaFin());
+            
+            if(seguro.estaVencido()){
+                Logger.error("Estado: VENCIDO");
+                seguroSCTRDAO.estaVencidoAc(seguro.getIdSeguroSctr());
+            }else{
+                Logger.ok("Estado: ACTIVO");
+            }
+            System.out.println();
+        }
+        
+        Logger.separador();
+        Logger.titulo("Finalizado");
+        return seguros;
     }
 }

@@ -525,7 +525,13 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         toolBar.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
 
         JButton btnTodosSCTR = createToolbarButton("Todos SCTR");
-        btnTodosSCTR.addActionListener(e -> cargarSegurosSCTR());
+        btnTodosSCTR.addActionListener(e -> {
+            try {
+                cargarSegurosSCTR();
+            } catch (SQLException ex) {
+                Logger.getLogger(SegurosForm.class.getName()).log(Level.SEVERE, null, ex);
+            }
+        });
         toolBar.add(btnTodosSCTR);
 
         JButton btnActivosSCTR = createToolbarButton("SCTR Activos");
@@ -581,7 +587,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
     }
 
     // Métodos para SCTR
-    private void cargarSegurosSCTR() {
+    private void cargarSegurosSCTR() throws SQLException {
         modeloSCTR.setRowCount(0);
         List<SeguroSCTR> seguros = segurosManager.obtenerTodosSCTR();
         actualizarTablaSCTR(seguros);
