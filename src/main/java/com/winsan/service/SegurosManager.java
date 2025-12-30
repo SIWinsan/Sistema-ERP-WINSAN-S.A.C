@@ -157,8 +157,8 @@ public List<Beneficiario> listarBeneficiario(int idSeguro) throws SQLException {
         return sctrManager.actualizarEstadoScrt(idSeguro, nuevoEstado);
     }
     
-    public void actualizarEstadoVidaLey(int idSeguro, String nuevoEstado){
-        System.out.println("Probando actualizacion Seguro Vida Ley ");
-        Logger.ok("Entra al metodo");
+    public boolean actualizarEstadoVidaLey(int idSeguro, String nuevoEstado) throws SQLException{
+        System.out.println("Probando actualizacion Seguro Vida Ley (Manager General de seguros) ");
+        return vidaLeyManager.actualizarEstado(idSeguro, nuevoEstado);
     }
 }

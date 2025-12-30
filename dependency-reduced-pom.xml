@@ -197,11 +197,11 @@
     </dependency>
   </dependencies>
   <properties>
+    <flatlaf.version>3.2.5</flatlaf.version>
+    <maven.compiler.source>11</maven.compiler.source>
     <itext.version>5.5.13.3</itext.version>
     <maven.compiler.target>11</maven.compiler.target>
-    <flatlaf.version>3.2.5</flatlaf.version>
     <jcalendar.version>1.4</jcalendar.version>
-    <maven.compiler.source>11</maven.compiler.source>
     <poi.version>5.2.4</poi.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.10.0</junit.version>

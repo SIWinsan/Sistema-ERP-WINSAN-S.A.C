@@ -3,6 +3,7 @@ package com.winsan.service;
 import com.winsan.dao.SeguroVidaLeyDAO;
 import com.winsan.model.SeguroVidaLey;
 import com.winsan.model.Beneficiario;
+import com.winsan.util.Logger;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -197,6 +198,11 @@ public class SeguroVidaLeyManager {
         }
 
         return true;
+    }
+    
+    public boolean actualizarEstado(int id_seguro, String estado) throws SQLException{
+        Logger.titulo("Entrando al manager dedicado (Vida Ley Manager)");
+        return seguroVidaLeyDAO.actualizarEstado(id_seguro, estado);
     }
 
     public List<Beneficiario> obtenerBeneficiariosPorSeguro(int idSeguro) {

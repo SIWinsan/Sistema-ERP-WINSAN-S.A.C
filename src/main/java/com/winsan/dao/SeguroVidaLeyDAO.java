@@ -4,6 +4,7 @@ import com.winsan.dto.SeguroVidaLeyGeneralDTO;
 import com.winsan.model.SeguroVidaLey;
 import com.winsan.model.Beneficiario;
 import com.winsan.util.DatabaseConnection;
+import com.winsan.util.Logger;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -352,6 +353,30 @@ public class SeguroVidaLeyDAO {
         return false;
     }
     
+    
+   
+    public boolean actualizarEstado(int id_seguro_vidaley, String estado) throws SQLException{
+        
+        Logger.titulo("Entrando al Dao de actualizar estado de Seguro Vida Ley");
+        String sql = "UPDATE segurovidaley SET estado = ? WHERE id_seguro_vida_ley = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setString(1, estado);
+            stmt.setInt(2, id_seguro_vidaley);
+            
+            return stmt.executeUpdate()>0;
+            
+        }catch(SQLException e){
+             Logger.error("Error al actualizar el estado del seguro del trabajador");
+           Logger.titulo("Datos de la actualización fallida");
+           Logger.info("Id de seguro scrt: " + id_seguro_vidaley);
+           Logger.info("Error al cambiar el estado a: " + estado);
+           Logger.error("Error: " +e.getMessage());
+            
+        }
+        return false;
+    }
     
     
 }
