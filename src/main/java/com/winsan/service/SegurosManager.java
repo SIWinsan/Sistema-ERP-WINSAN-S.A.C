@@ -6,6 +6,7 @@ import com.winsan.dao.SeguroVidaLeyDAO;
 import com.winsan.model.Beneficiario;
 import com.winsan.model.SeguroSCTR;
 import com.winsan.model.SeguroVidaLey;
+import com.winsan.util.Logger;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -149,4 +150,15 @@ public List<Beneficiario> listarBeneficiario(int idSeguro) throws SQLException {
     return vidaLeyManager.obtenerBeneficiariosPorSeguro(idSeguro);
 }
 
+    
+    public boolean actualizarEstadoSCTR(int idSeguro, String nuevoEstado ) throws SQLException{
+        System.out.println("Probando actualizacion SCTR ");
+        Logger.ok("Entra al metodo");
+        return sctrManager.actualizarEstadoScrt(idSeguro, nuevoEstado);
+    }
+    
+    public void actualizarEstadoVidaLey(int idSeguro, String nuevoEstado){
+        System.out.println("Probando actualizacion Seguro Vida Ley ");
+        Logger.ok("Entra al metodo");
+    }
 }

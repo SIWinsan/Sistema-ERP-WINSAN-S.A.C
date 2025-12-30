@@ -137,9 +137,11 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
         if (fila >= 0) {
             int idSeguro = (int) modeloVidaLey.getValueAt(fila, 0);
             cargarBeneficiariosReales(idSeguro);
-        }
+        }   
     }
 });
+
+
 
         
         // Configurar modelo para beneficiarios
@@ -217,6 +219,105 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
         txtFechaInicioVidaLey.setText(fechaHoy);
         txtFechaFinVidaLey.setText(fechaAnio);
     }
+    
+    private String mostrarDialogoEstado(String estadoActual) {
+        
+        
+
+    JRadioButton r1 = new JRadioButton("Activo");
+    JRadioButton r2 = new JRadioButton("Vencido");
+    JRadioButton r3 = new JRadioButton("Cancelado");
+    JRadioButton r4 = new JRadioButton("Reactivar");
+
+    // Seleccionar el estado actual
+    switch (estadoActual) {
+        case "Activo": r1.setSelected(true); break;
+        case "Vencido": r2.setSelected(true); r4.setVisible(true); break;
+        case "Cancelado": r3.setSelected(true); r4.setVisible(true); break;
+    }
+
+    ButtonGroup group = new ButtonGroup();
+    group.add(r1);
+    group.add(r2);
+    group.add(r3);
+    group.add(r4);
+
+    JPanel panel = new JPanel(new GridLayout(0, 1));
+    panel.add(new JLabel("Seleccione el nuevo estado:"));
+    panel.add(r1);
+    panel.add(r2);
+    panel.add(r3);
+
+    if (estadoActual.equals("Vencido") || estadoActual.equals("Cancelado"))
+        panel.add(r4);
+
+    int result = JOptionPane.showConfirmDialog(this, panel, 
+            "Editar Estado", JOptionPane.OK_CANCEL_OPTION);
+
+    if (result == JOptionPane.OK_OPTION) {
+        if (r1.isSelected()) return "Activo";
+        if (r2.isSelected()) return "Vencido";
+        if (r3.isSelected()) return "Cancelado";
+        if (r4.isSelected()) return "Activo"; // Reactivar = Activo
+    }
+
+    return null;
+}
+    
+    
+    private void editarSCTR() {
+
+    int fila = tablaSCTR.getSelectedRow();
+    if (fila < 0) return;
+
+    int idSeguro = (int) modeloSCTR.getValueAt(fila, 0);
+    String estadoActual = (String) modeloSCTR.getValueAt(fila, 6);
+
+    String nuevoEstado = mostrarDialogoEstado(estadoActual);
+    if (nuevoEstado == null) return;
+
+    try {
+        // BACKEND (tú lo haces)
+        segurosManager.actualizarEstadoSCTR(idSeguro, nuevoEstado);
+
+        JOptionPane.showMessageDialog(this, "Estado actualizado correctamente.");
+
+        cargarSegurosSCTR();
+
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this,
+                "Error al actualizar: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+    }
+}
+
+    private void editarVidaLey() {
+
+    int fila = tablaVidaLey.getSelectedRow();
+    if (fila < 0) return;
+
+    int idSeguro = (int) modeloVidaLey.getValueAt(fila, 0);
+    String estadoActual = (String) modeloVidaLey.getValueAt(fila, 5);
+
+    String nuevoEstado = mostrarDialogoEstado(estadoActual);
+    if (nuevoEstado == null) return;
+
+    try {
+        // BACKEND (tú lo implementas)
+        segurosManager.actualizarEstadoVidaLey(idSeguro, nuevoEstado);
+
+        JOptionPane.showMessageDialog(this, "Estado actualizado correctamente.");
+
+        cargarSegurosVidaLey();
+
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this,
+                "Error al actualizar: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+    }
+}
 
     private void cargarBeneficiariosReales(int idSeguroVidaLey) {
     modeloBeneficiariosReales.setRowCount(0);
@@ -435,7 +536,18 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         JButton btnBuscarSCTR = createSecondaryButton("Buscar por Trabajador");
         btnBuscarSCTR.addActionListener(e -> buscarSCTRPorTrabajador());
         fila2.add(btnBuscarSCTR);
-
+        
+        JButton btnEditarSCTR = createSecondaryButton("Editar Estado");
+        btnEditarSCTR.setEnabled(false); // Solo se activa cuando seleccionen algo
+        btnEditarSCTR.addActionListener(e -> editarSCTR());
+        fila2.add(btnEditarSCTR);
+        
+        tablaSCTR.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                btnEditarSCTR.setEnabled(tablaSCTR.getSelectedRow() >= 0);
+            }
+        });
+        
         panel.add(fila1);
         panel.add(fila2);
 
@@ -479,6 +591,17 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         JButton btnBuscarVidaLey = createSecondaryButton("Buscar por Trabajador");
         btnBuscarVidaLey.addActionListener(e -> buscarVidaLeyPorTrabajador());
         formulario.add(btnBuscarVidaLey);
+        
+        JButton btnEditarVidaLey = createSecondaryButton("Editar Estado");
+        btnEditarVidaLey.setEnabled(false);
+        btnEditarVidaLey.addActionListener(e -> editarVidaLey());
+        formulario.add(btnEditarVidaLey);
+        
+        tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
+    if (!e.getValueIsAdjusting()) {
+        btnEditarVidaLey.setEnabled(tablaVidaLey.getSelectedRow() >= 0);
+    }
+});
 
         // Panel para gestión de beneficiarios
         JPanel panelBeneficiarios = new JPanel(new BorderLayout());
@@ -592,7 +715,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         List<SeguroSCTR> seguros = segurosManager.obtenerTodosSCTR();
         actualizarTablaSCTR(seguros);
     }
-
+    
     private void cargarSCTRActivos() {
         modeloSCTR.setRowCount(0);
         List<SeguroSCTR> seguros = segurosManager.obtenerSCTRActivos();
@@ -670,6 +793,8 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         }
     }
 
+    
+        
     private void guardarVidaLey() {
         try {
             Trabajador trabajador = (Trabajador) cmbTrabajadorVidaLey.getSelectedItem();
@@ -1027,5 +1152,9 @@ class BeneficiarioDialog extends JDialog {
     public Beneficiario getBeneficiario() {
         return beneficiario;
     }
+    
+
+
+    
 }
     

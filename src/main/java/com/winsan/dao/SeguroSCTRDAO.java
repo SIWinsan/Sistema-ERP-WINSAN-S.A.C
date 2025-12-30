@@ -2,6 +2,7 @@ package com.winsan.dao;
 
 import com.winsan.model.SeguroSCTR;
 import com.winsan.util.DatabaseConnection;
+import com.winsan.util.Logger;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -157,10 +158,29 @@ public class SeguroSCTRDAO {
             return false;
         }
     }
+    
+   public boolean ActualizarEstado(int id_seguroSCRTD, String estado) throws SQLException{
+       String sql = "UPDATE segurosctr SET estado = ? WHERE id_seguro_sctr = ?";
+       try(Connection conn = dbConnection.getConnection()){
+           PreparedStatement stmt = conn.prepareStatement(sql);
+           stmt.setString(1, estado);
+           stmt.setInt(2, id_seguroSCRTD);
+           
+           return stmt.executeUpdate()>0;
+           
+       }catch(SQLException e){
+           Logger.error("Error al actualizar el estado del seguro del trabajador");
+           Logger.titulo("Datos de la actualización fallida");
+           Logger.info("Id de seguro scrt: " + id_seguroSCRTD);
+           Logger.info("Error al cambiar el estado a: " + estado);
+           Logger.error("Error: " +e.getMessage());
+       }
+       return false;
+   }
 
     /**
      * Elimina un Seguro SCTR.
-     */
+     */ 
     public boolean eliminar(int id) {
         String sql = "DELETE FROM SeguroSCTR WHERE id_seguro_sctr = ?";
         

@@ -176,4 +176,8 @@ public class SeguroSCTRManager {
         Logger.titulo("Finalizado");
         return seguros;
     }
+    
+    public boolean actualizarEstadoScrt(int id_seguro,String estado) throws SQLException{
+        return seguroSCTRDAO.ActualizarEstado(id_seguro, estado);
+    }
 }
