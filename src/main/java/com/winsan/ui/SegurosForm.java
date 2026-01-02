@@ -757,6 +757,9 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
                 JOptionPane.showMessageDialog(this, "Seguro SCTR registrado exitosamente");
                 limpiarFormularioSCTR();
                 cargarSegurosSCTR();
+            }else{
+            JOptionPane.showMessageDialog(this, "Error: Trabajador con un seguro ya registrado con un estado ACTIVO" , "Error", JOptionPane.ERROR_MESSAGE);
+               
             }
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -819,6 +822,10 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
                 JOptionPane.showMessageDialog(this, "Seguro Vida Ley registrado exitosamente");
                 limpiarFormularioVidaLey();
                 cargarSegurosVidaLey();
+            }else{
+                JOptionPane.showMessageDialog(this, "Error: Trabajador con un seguro ya registrado con un estado ACTIVO" , "Error", JOptionPane.ERROR_MESSAGE);
+
+
             }
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

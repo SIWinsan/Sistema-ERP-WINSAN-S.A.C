@@ -20,13 +20,19 @@ public class SeguroSCTRManager {
      * Registra un nuevo Seguro SCTR.
      */
     public int registrarSeguroSCTR(int idTrabajador, String tipoSctr, 
-                                  LocalDate fechaInicio, LocalDate fechaFin, String estado) {
+                                  LocalDate fechaInicio, LocalDate fechaFin, String estado) throws SQLException {
         if (!validarDatos(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado)) {
             return -1;
         }
 
-        SeguroSCTR seguro = new SeguroSCTR(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado);
-        return seguroSCTRDAO.insertar(seguro);
+        if(seguroSCTRDAO.yaExistePorTrabajadorSCTR(idTrabajador)){
+             SeguroSCTR seguro = new SeguroSCTR(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado);
+             return seguroSCTRDAO.insertar(seguro);
+        }else{
+            return -1;
+        }
+        
+        
     }
 
     /**
@@ -176,6 +182,7 @@ public class SeguroSCTRManager {
         Logger.titulo("Finalizado");
         return seguros;
     }
+    
     
     public boolean actualizarEstadoScrt(int id_seguro,String estado) throws SQLException{
         return seguroSCTRDAO.ActualizarEstado(id_seguro, estado);

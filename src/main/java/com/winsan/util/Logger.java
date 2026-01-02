@@ -25,7 +25,7 @@ public class Logger {
     
     
    public static void info(String msg){
-       System.out.println(BLUE +"[INFO] " + RESET + msg );
+       System.out.println(BLUE + "[INFO] " + RESET + msg );
        
    }
    

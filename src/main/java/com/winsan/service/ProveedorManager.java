@@ -46,7 +46,7 @@ public class ProveedorManager {
 
         return proveedorDAO.actualizarProveedor(proveedor);
     }
-
+    
     // VALIDACIONES BÁSICAS DEL PROVEEDOR
     private boolean validarProveedor(Proveedor proveedor) {
         if (proveedor.getNombre() == null || proveedor.getNombre().trim().isEmpty()) {

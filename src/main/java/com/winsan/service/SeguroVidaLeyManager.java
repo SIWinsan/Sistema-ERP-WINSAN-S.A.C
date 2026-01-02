@@ -24,14 +24,19 @@ public class SeguroVidaLeyManager {
      */
     public int registrarSeguroVidaLey(int idTrabajador, LocalDate fechaInicio, 
                                      LocalDate fechaFin, String estado, 
-                                     List<Beneficiario> beneficiarios) {
+                                     List<Beneficiario> beneficiarios) throws SQLException {
         if (!validarDatos(idTrabajador, fechaInicio, fechaFin, estado, beneficiarios)) {
             return -1;
         }
-
-        SeguroVidaLey seguro = new SeguroVidaLey(idTrabajador, fechaInicio, fechaFin, estado);
+        
+        if(seguroVidaLeyDAO.yaExistePorTrabajadorVidaLey(idTrabajador)){
+            SeguroVidaLey seguro = new SeguroVidaLey(idTrabajador, fechaInicio, fechaFin, estado);
         seguro.setBeneficiarios(beneficiarios);
         return seguroVidaLeyDAO.insertar(seguro);
+        }else{
+            return -1;
+        }
+        
     }
 
     /**

@@ -9,6 +9,7 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.JOptionPane;
 
 /**
  * DAO para la gestión de Seguros de Vida Ley en la base de datos.
@@ -127,6 +128,39 @@ public class SeguroVidaLeyDAO {
         return seguros;
     }
 
+    
+    public boolean yaExistePorTrabajadorVidaLey(int id_Trabajador) throws SQLException{
+        String sql = "SELECT COUNT(*) FROM segurovidaley WHERE id_trabajador = ? AND estado = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, id_Trabajador);
+            stmt.setString(2, "Activo");
+            try(ResultSet rs = stmt.executeQuery()){
+                if(rs.next()){
+                    int count = rs.getInt(1);
+                    
+                if(count>0){
+                    Logger.error("Seguro ya existente");
+                    Logger.titulo("ID de trabajador existente: " + id_Trabajador);
+                    Logger.separador();
+                    return false;
+                    
+                }else{
+                    Logger.ok("Seguro no existente, generando un nuevo seguro...");
+
+                    return true;
+                }
+                }
+                
+            }
+        }catch(SQLException e){
+            Logger.error("Error al validar seguro existente del trabajador | id_trabajador = " + id_Trabajador);
+            Logger.error("Error " + e.getMessage());
+            Logger.separador();
+        }
+        return false;
+    }
     /**
      * Actualiza un Seguro Vida Ley y sus beneficiarios.
      */
@@ -377,6 +411,7 @@ public class SeguroVidaLeyDAO {
         }
         return false;
     }
+    
     
     
 }

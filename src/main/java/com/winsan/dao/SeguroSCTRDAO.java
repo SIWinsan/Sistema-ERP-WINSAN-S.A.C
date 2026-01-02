@@ -48,8 +48,44 @@ public class SeguroSCTRDAO {
         }
         return -1;
     }
-
-    /**
+    
+    public boolean yaExistePorTrabajadorSCTR(int id_trabajador) throws SQLException{
+        
+        Logger.titulo("Validando si existe seguro del trabajador " + id_trabajador +" en el metodo DAO SeguroSCTR");
+        
+        String sql = "SELECT COUNT(*) FROM segurosctr WHERE id_trabajador = ? AND estado = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, id_trabajador);
+            stmt.setString(2, "Activo");
+            
+            try(ResultSet rs = stmt.executeQuery()){
+                
+                if(rs.next()){
+                
+                int count = rs.getInt(1);
+                if(count>0){
+                    Logger.error("Seguro ya existente");
+                    Logger.titulo("ID de trabajador existente: " + id_trabajador);
+                    Logger.separador();
+                    return false;
+                    
+                }else{
+                    Logger.ok("Seguro no existente, generando un nuevo seguro...");
+                    return true;
+                }
+                }
+                
+            }
+        }catch(SQLException e){
+            Logger.error("Error al validar seguro existente del trabajador | id_trabajador = " + id_trabajador);
+            Logger.error("Error " + e.getMessage());
+            Logger.separador();
+        }
+        return false;
+    }
+    /** 
      * Busca Seguro SCTR por ID.
      */
     public SeguroSCTR buscarPorId(int id) {

@@ -89,7 +89,7 @@ private final BeneficiarioDAO beneficiarioDAO;
 
     // Métodos de delegación para SCTR
     public int registrarSCTR(int idTrabajador, String tipoSctr, 
-                            LocalDate fechaInicio, LocalDate fechaFin, String estado) {
+                            LocalDate fechaInicio, LocalDate fechaFin, String estado) throws SQLException {
         return sctrManager.registrarSeguroSCTR(idTrabajador, tipoSctr, fechaInicio, fechaFin, estado);
     }
 
@@ -100,7 +100,7 @@ private final BeneficiarioDAO beneficiarioDAO;
     // Métodos de delegación para Vida Ley
     public int registrarVidaLey(int idTrabajador, LocalDate fechaInicio, 
                                LocalDate fechaFin, String estado, 
-                               List<com.winsan.model.Beneficiario> beneficiarios) {
+                               List<com.winsan.model.Beneficiario> beneficiarios) throws SQLException {
         return vidaLeyManager.registrarSeguroVidaLey(idTrabajador, fechaInicio, fechaFin, estado, beneficiarios);
     }
 
