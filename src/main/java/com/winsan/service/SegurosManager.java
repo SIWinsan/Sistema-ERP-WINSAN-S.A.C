@@ -151,14 +151,14 @@ public List<Beneficiario> listarBeneficiario(int idSeguro) throws SQLException {
 }
 
     
-    public boolean actualizarEstadoSCTR(int idSeguro, String nuevoEstado ) throws SQLException{
+    public boolean actualizarEstadoSCTR(int idSeguro,int id_trabajador ,String nuevoEstado, String estadoActual ) throws SQLException{
         System.out.println("Probando actualizacion SCTR ");
         Logger.ok("Entra al metodo");
-        return sctrManager.actualizarEstadoScrt(idSeguro, nuevoEstado);
+        return sctrManager.actualizarEstadoScrt(idSeguro, id_trabajador, nuevoEstado,estadoActual);
     }
     
-    public boolean actualizarEstadoVidaLey(int idSeguro, String nuevoEstado) throws SQLException{
+    public boolean actualizarEstadoVidaLey(int idSeguro,int id_trabajador,  String nuevoEstado, String estadoActual) throws SQLException{
         System.out.println("Probando actualizacion Seguro Vida Ley (Manager General de seguros) ");
-        return vidaLeyManager.actualizarEstado(idSeguro, nuevoEstado);
+        return vidaLeyManager.actualizarEstado(idSeguro,id_trabajador, nuevoEstado,estadoActual);
     }
 }

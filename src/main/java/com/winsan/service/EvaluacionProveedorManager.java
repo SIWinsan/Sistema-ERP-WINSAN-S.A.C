@@ -107,9 +107,13 @@ public class EvaluacionProveedorManager {
     }
 
     // OBTENER HISTORIAL DE EVALUACIONES DE UN PROVEEDOR
-    public List<EvaluacionProveedor> obtenerHistorialEvaluaciones(int proveedorId) {
-        return evaluacionDAO.listarEvaluacionesPorProveedor(proveedorId);
+   public List<EvaluacionProveedor> obtenerHistorialEvaluaciones(Integer proveedorId) {
+    if (proveedorId == null || proveedorId <= 0) {
+        return evaluacionDAO.listarTodas();
     }
+    return evaluacionDAO.listarEvaluacionesPorProveedor(proveedorId);
+}
+
 
     // OBTENER LA ÚLTIMA EVALUACIÓN DE UN PROVEEDOR
     public EvaluacionProveedor obtenerUltimaEvaluacion(int proveedorId) {

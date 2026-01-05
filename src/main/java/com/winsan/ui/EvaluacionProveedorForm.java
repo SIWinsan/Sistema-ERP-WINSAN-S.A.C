@@ -375,34 +375,62 @@ public class EvaluacionProveedorForm extends JFrame {
         }
     }
 
-    private void cargarEvaluaciones() {
-        modeloTabla.setRowCount(0);
-        List<EvaluacionProveedor> evaluaciones = evaluacionManager.obtenerHistorialEvaluaciones(0); // 0 para todos
-
+//    private void cargarEvaluaciones() {
+//        modeloTabla.setRowCount(0);
+//        List<EvaluacionProveedor> evaluaciones = evaluacionManager.obtenerHistorialEvaluaciones(0); // 0 para todos
+//        
         // Si quieres listar todas evaluaciones, deberías implementar método en manager/dao para eso.
         // Aquí listamos todas evaluaciones de todos proveedores (puedes adaptar según necesidad).
 
         // Como no hay método para todas evaluaciones, listaremos por cada proveedor:
-        List<Proveedor> proveedores = proveedorManager.obtenerTodosProveedores();
-        for (Proveedor p : proveedores) {
-            List<EvaluacionProveedor> evs = evaluacionManager.obtenerHistorialEvaluaciones(p.getId());
-            for (EvaluacionProveedor ev : evs) {
-                modeloTabla.addRow(new Object[]{
-                        ev.getId(),
-                        p.getNombre(),
-                        ev.getFechaEvaluacion().format(dateFormatter),
-                        ev.getCalidad(),
-                        ev.getCumplimiento(),
-                        ev.getPrecio(),
-                        String.format("%.2f", ev.getPuntajeTotal()),
-                        ev.getEvaluador(),
-                        ev.getSiguienteEvaluacion() != null ? ev.getSiguienteEvaluacion().format(dateFormatter) : ""
-                });
-            }
-        }
-        limpiarFormulario();
+//        List<Proveedor> proveedores = proveedorManager.obtenerTodosProveedores();
+//        for (Proveedor p : proveedores) {
+//            List<EvaluacionProveedor> evs = evaluacionManager.obtenerHistorialEvaluaciones(p.getId());
+//            for (EvaluacionProveedor ev : evs) {
+//                modeloTabla.addRow(new Object[]{
+//                        ev.getId(),
+//                        p.getNombre(),
+//                        ev.getFechaEvaluacion().format(dateFormatter),
+//                        ev.getCalidad(),
+//                        ev.getCumplimiento(),
+//                        ev.getPrecio(),
+//                        String.format("%.2f", ev.getPuntajeTotal()),
+//                        ev.getEvaluador(),
+//                        ev.getSiguienteEvaluacion() != null ? ev.getSiguienteEvaluacion().format(dateFormatter) : ""
+//                });
+//            }
+//        }
+//        limpiarFormulario();
+//    }
+
+    private void cargarEvaluaciones() {
+    modeloTabla.setRowCount(0);
+
+    List<EvaluacionProveedor> evaluaciones =
+            evaluacionManager.obtenerHistorialEvaluaciones(null);
+
+    for (EvaluacionProveedor ev : evaluaciones) {
+        Proveedor p = proveedorManager.obtenerProveedor(ev.getProveedorId());
+
+        modeloTabla.addRow(new Object[]{
+                ev.getId(),
+                p != null ? p.getNombre() : "N/D",
+                ev.getFechaEvaluacion().format(dateFormatter),
+                ev.getCalidad(),
+                ev.getCumplimiento(),
+                ev.getPrecio(),
+                String.format("%.2f", ev.getPuntajeTotal()),
+                ev.getEvaluador(),
+                ev.getSiguienteEvaluacion() != null
+                        ? ev.getSiguienteEvaluacion().format(dateFormatter)
+                        : ""
+        });
     }
 
+    limpiarFormulario();
+}
+
+    
     private void seleccionarEvaluacion() {
         int filaSeleccionada = tablaEvaluaciones.getSelectedRow();
         if (filaSeleccionada >= 0) {

@@ -13,6 +13,7 @@ import java.util.List;
  * Manager para la gestión de la lógica de negocio de Seguros de Vida Ley.
  */
 public class SeguroVidaLeyManager {
+
     private final SeguroVidaLeyDAO seguroVidaLeyDAO;
 
     public SeguroVidaLeyManager() {
@@ -22,29 +23,29 @@ public class SeguroVidaLeyManager {
     /**
      * Registra un nuevo Seguro de Vida Ley con beneficiarios.
      */
-    public int registrarSeguroVidaLey(int idTrabajador, LocalDate fechaInicio, 
-                                     LocalDate fechaFin, String estado, 
-                                     List<Beneficiario> beneficiarios) throws SQLException {
+    public int registrarSeguroVidaLey(int idTrabajador, LocalDate fechaInicio,
+            LocalDate fechaFin, String estado,
+            List<Beneficiario> beneficiarios) throws SQLException {
         if (!validarDatos(idTrabajador, fechaInicio, fechaFin, estado, beneficiarios)) {
             return -1;
         }
-        
-        if(seguroVidaLeyDAO.yaExistePorTrabajadorVidaLey(idTrabajador)){
+
+        if (seguroVidaLeyDAO.yaExistePorTrabajadorVidaLey(idTrabajador)) {
             SeguroVidaLey seguro = new SeguroVidaLey(idTrabajador, fechaInicio, fechaFin, estado);
-        seguro.setBeneficiarios(beneficiarios);
-        return seguroVidaLeyDAO.insertar(seguro);
-        }else{
+            seguro.setBeneficiarios(beneficiarios);
+            return seguroVidaLeyDAO.insertar(seguro);
+        } else {
             return -1;
         }
-        
+
     }
 
     /**
      * Actualiza un Seguro de Vida Ley existente.
      */
-    public boolean actualizarSeguroVidaLey(int idSeguro, int idTrabajador, 
-                                          LocalDate fechaInicio, LocalDate fechaFin, 
-                                          String estado, List<Beneficiario> beneficiarios) {
+    public boolean actualizarSeguroVidaLey(int idSeguro, int idTrabajador,
+            LocalDate fechaInicio, LocalDate fechaFin,
+            String estado, List<Beneficiario> beneficiarios) {
         if (!validarDatos(idTrabajador, fechaInicio, fechaFin, estado, beneficiarios)) {
             return false;
         }
@@ -78,19 +79,20 @@ public class SeguroVidaLeyManager {
      * Obtiene todos los Seguros de Vida Ley.
      */
     public List<SeguroVidaLey> obtenerTodosLosSegurosVidaLey() throws SQLException {
-        
+
         System.out.println("El usuario entró a Obtener todos los seguros vida ley");
-        List <SeguroVidaLey> seguro = seguroVidaLeyDAO.listarTodos();
-       
-         for(SeguroVidaLey seguros: seguro){
-            if(seguros.estaVencido()){
+        List<SeguroVidaLey> seguro = seguroVidaLeyDAO.listarTodos();
+
+        for (SeguroVidaLey seguros : seguro) {
+            if (seguros.estaVencido()) {
                 seguroVidaLeyDAO.estadoVencido(seguros.getIdSeguroVidaLey());
                 System.out.println("Seguro actualizado a vencido");
             }
-         }
-        
+        }
+
         return seguro;
     }
+
     /*
     public List<SeguroVidaLey> obtenerTodosLosSegurosVidaLey() throws SQLException {
         
@@ -105,7 +107,7 @@ public class SeguroVidaLeyManager {
         }
         return seguro;
     }
-*/
+     */
     /**
      * Obtiene Seguros de Vida Ley activos.
      */
@@ -145,12 +147,11 @@ public class SeguroVidaLeyManager {
         }
         return null;
     }
-    
-    
-    public SeguroVidaLey EstadoVencido(int idTrabajador) throws SQLException{
-        List <SeguroVidaLey> seguros = seguroVidaLeyDAO.obtenerPorTrabajador(idTrabajador);
-        for(SeguroVidaLey seguro : seguros){
-            if(seguro.estaVencido()){
+
+    public SeguroVidaLey EstadoVencido(int idTrabajador) throws SQLException {
+        List<SeguroVidaLey> seguros = seguroVidaLeyDAO.obtenerPorTrabajador(idTrabajador);
+        for (SeguroVidaLey seguro : seguros) {
+            if (seguro.estaVencido()) {
                 seguroVidaLeyDAO.estadoVencido(idTrabajador);
                 return seguro;
             }
@@ -161,9 +162,9 @@ public class SeguroVidaLeyManager {
     /**
      * Valida los datos del Seguro de Vida Ley.
      */
-    private boolean validarDatos(int idTrabajador, LocalDate fechaInicio, 
-                                LocalDate fechaFin, String estado, 
-                                List<Beneficiario> beneficiarios) {
+    private boolean validarDatos(int idTrabajador, LocalDate fechaInicio,
+            LocalDate fechaFin, String estado,
+            List<Beneficiario> beneficiarios) {
         if (idTrabajador <= 0) {
             System.err.println("ID de trabajador inválido");
             return false;
@@ -179,9 +180,9 @@ public class SeguroVidaLeyManager {
             return false;
         }
 
-        if (estado == null || !estado.equals(SeguroVidaLey.ESTADO_ACTIVO) && 
-            !estado.equals(SeguroVidaLey.ESTADO_VENCIDO) && 
-            !estado.equals(SeguroVidaLey.ESTADO_CANCELADO)) {
+        if (estado == null || !estado.equals(SeguroVidaLey.ESTADO_ACTIVO)
+                && !estado.equals(SeguroVidaLey.ESTADO_VENCIDO)
+                && !estado.equals(SeguroVidaLey.ESTADO_CANCELADO)) {
             System.err.println("Estado inválido");
             return false;
         }
@@ -204,15 +205,40 @@ public class SeguroVidaLeyManager {
 
         return true;
     }
-    
-    public boolean actualizarEstado(int id_seguro, String estado) throws SQLException{
+
+    public boolean actualizarEstado(int id_seguro, int id_trabajador, String estado, String estadoActual) throws SQLException {
         Logger.titulo("Entrando al manager dedicado (Vida Ley Manager)");
+
+        Logger.info("Estado actual: " + estadoActual);
+
+        if (estado.equalsIgnoreCase("Activo")) {
+
+            if (seguroVidaLeyDAO.yaExistePorTrabajadorVidaLey(id_trabajador)) {
+                Logger.ok("Actualizando estado a Activo");
+                Logger.info("Id del seguro: " + id_seguro);
+                Logger.info("Id del trabajador: " + id_seguro);
+                Logger.ok("Nuevo estado actualizado: " + estado);
+                return seguroVidaLeyDAO.actualizarEstado(id_seguro, estado);
+
+            } else {
+                Logger.error("Error al actualizar el estado del seguro a " + estado);
+                Logger.info("Id del seguro: " + id_seguro);
+                Logger.info("Id del trabajador: " + id_seguro);
+                Logger.error("Estado intentado: " + estado);
+
+                return false;
+            }
+        }
+        Logger.ok("Actualizando estado a Activo");
+        Logger.info("Id del seguro: " + id_seguro);
+        Logger.info("Id del trabajador: " + id_seguro);
+        Logger.ok("Nuevo estado actualizado: " + estado);
         return seguroVidaLeyDAO.actualizarEstado(id_seguro, estado);
     }
 
     public List<Beneficiario> obtenerBeneficiariosPorSeguro(int idSeguro) {
-    SeguroVidaLey seguro = seguroVidaLeyDAO.buscarPorId(idSeguro);
-    return seguro != null ? seguro.getBeneficiarios() : List.of();
-}
+        SeguroVidaLey seguro = seguroVidaLeyDAO.buscarPorId(idSeguro);
+        return seguro != null ? seguro.getBeneficiarios() : List.of();
+    }
 
-}  
+}

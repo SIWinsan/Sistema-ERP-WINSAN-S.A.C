@@ -270,15 +270,16 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
     int fila = tablaSCTR.getSelectedRow();
     if (fila < 0) return;
 
+    
     int idSeguro = (int) modeloSCTR.getValueAt(fila, 0);
     String estadoActual = (String) modeloSCTR.getValueAt(fila, 6);
-
+    
+    int idTrabajador = (int) modeloSCTR.getValueAt(fila, 1);
     String nuevoEstado = mostrarDialogoEstado(estadoActual);
     if (nuevoEstado == null) return;
 
     try {
-        // BACKEND (tú lo haces)
-        segurosManager.actualizarEstadoSCTR(idSeguro, nuevoEstado);
+        segurosManager.actualizarEstadoSCTR(idSeguro,idTrabajador, nuevoEstado,estadoActual);
 
         JOptionPane.showMessageDialog(this, "Estado actualizado correctamente.");
 
@@ -298,6 +299,7 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
     if (fila < 0) return;
 
     int idSeguro = (int) modeloVidaLey.getValueAt(fila, 0);
+    int id_trabajador = (int) modeloVidaLey.getValueAt(fila,1);
     String estadoActual = (String) modeloVidaLey.getValueAt(fila, 5);
 
     String nuevoEstado = mostrarDialogoEstado(estadoActual);
@@ -305,7 +307,7 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
 
     try {
         // BACKEND (tú lo implementas)
-        segurosManager.actualizarEstadoVidaLey(idSeguro, nuevoEstado);
+        segurosManager.actualizarEstadoVidaLey(idSeguro,id_trabajador ,nuevoEstado,estadoActual);
 
         JOptionPane.showMessageDialog(this, "Estado actualizado correctamente.");
 

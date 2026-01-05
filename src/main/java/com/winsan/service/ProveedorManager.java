@@ -111,7 +111,6 @@ public class ProveedorManager {
         proveedor.setEstado(nuevoEstado);
         return proveedorDAO.actualizarProveedor(proveedor);
     }
-
     private boolean esEstadoValido(String estado) {
         return "ACTIVO".equalsIgnoreCase(estado) || 
                "OBSERVADO".equalsIgnoreCase(estado) || 

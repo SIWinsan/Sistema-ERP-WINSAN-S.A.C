@@ -15,8 +15,8 @@ public class EvaluacionProveedorDAO {
 
     // INSERTAR NUEVA EVALUACIÓN
     public boolean insertarEvaluacion(EvaluacionProveedor evaluacion) {
-        String sql = "INSERT INTO evaluaciones_proveedor (proveedor_id, fecha_evaluacion, calidad, cumplimiento, precio, observaciones, puntaje_total, evaluador, siguiente_evaluacion) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO evaluaciones_proveedor (proveedor_id, fecha_evaluacion, calidad, cumplimiento, precio, observaciones, evaluador, siguiente_evaluacion) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -27,13 +27,12 @@ public class EvaluacionProveedorDAO {
             stmt.setInt(4, evaluacion.getCumplimiento());
             stmt.setInt(5, evaluacion.getPrecio());
             stmt.setString(6, evaluacion.getObservaciones());
-            stmt.setDouble(7, evaluacion.getPuntajeTotal());
-            stmt.setString(8, evaluacion.getEvaluador());
+            stmt.setString(7, evaluacion.getEvaluador());
             
             if (evaluacion.getSiguienteEvaluacion() != null) {
-                stmt.setDate(9, Date.valueOf(evaluacion.getSiguienteEvaluacion()));
+                stmt.setDate(8, Date.valueOf(evaluacion.getSiguienteEvaluacion()));
             } else {
-                stmt.setNull(9, Types.DATE);
+                stmt.setNull(8, Types.DATE);
             }
             
             int affectedRows = stmt.executeUpdate();
@@ -54,7 +53,7 @@ public class EvaluacionProveedorDAO {
     // ACTUALIZAR EVALUACIÓN
     public boolean actualizarEvaluacion(EvaluacionProveedor evaluacion) {
         String sql = "UPDATE evaluaciones_proveedor SET proveedor_id=?, fecha_evaluacion=?, calidad=?, cumplimiento=?, " +
-                    "precio=?, observaciones=?, puntaje_total=?, evaluador=?, siguiente_evaluacion=? WHERE id=?";
+                    "precio=?, observaciones=?, evaluador=?, siguiente_evaluacion=? WHERE id=?";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -65,16 +64,15 @@ public class EvaluacionProveedorDAO {
             stmt.setInt(4, evaluacion.getCumplimiento());
             stmt.setInt(5, evaluacion.getPrecio());
             stmt.setString(6, evaluacion.getObservaciones());
-            stmt.setDouble(7, evaluacion.getPuntajeTotal());
-            stmt.setString(8, evaluacion.getEvaluador());
+            stmt.setString(7, evaluacion.getEvaluador());
             
             if (evaluacion.getSiguienteEvaluacion() != null) {
-                stmt.setDate(9, Date.valueOf(evaluacion.getSiguienteEvaluacion()));
+                stmt.setDate(8, Date.valueOf(evaluacion.getSiguienteEvaluacion()));
             } else {
-                stmt.setNull(9, Types.DATE);
+                stmt.setNull(8, Types.DATE);
             }
             
-            stmt.setInt(10, evaluacion.getId());
+            stmt.setInt(9, evaluacion.getId());
             
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -255,4 +253,23 @@ public class EvaluacionProveedorDAO {
         }
         return 0;
     }
+    
+    
+    public List<EvaluacionProveedor> listarTodas() {
+    List<EvaluacionProveedor> evaluaciones = new ArrayList<>();
+    String sql = "SELECT * FROM evaluaciones_proveedor ORDER BY fecha_evaluacion DESC";
+
+    try (Connection conn = dbConnection.getConnection();
+         Statement stmt = conn.createStatement();
+         ResultSet rs = stmt.executeQuery(sql)) {
+
+        while (rs.next()) {
+            evaluaciones.add(mapearEvaluacion(rs));
+        }
+    } catch (SQLException e) {
+        System.err.println("Error al listar todas las evaluaciones: " + e.getMessage());
+    }
+    return evaluaciones;
+}
+
 }

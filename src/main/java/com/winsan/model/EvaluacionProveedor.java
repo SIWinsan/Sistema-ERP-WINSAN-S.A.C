@@ -92,6 +92,6 @@ public class EvaluacionProveedor {
     }
 
     public void setPuntajeTotal(double aDouble) {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    this.puntajeTotal = puntajeTotal;
     }
 }
