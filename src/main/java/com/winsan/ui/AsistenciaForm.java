@@ -85,7 +85,7 @@ public class AsistenciaForm extends JFrame {
         txtHoraSalida = createStyledTextField("Formato: HH:mm");
 
         // Lugar de trabajo
-        cboLugarTrabajo = new JComboBox<>(new String[]{"Taller", "Backus"});
+        cboLugarTrabajo = new JComboBox<>(new String[]{"Taller", "Backus","Oficina"});
         cboLugarTrabajo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
         // Detalle de labor

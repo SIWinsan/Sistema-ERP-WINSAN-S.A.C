@@ -187,32 +187,7 @@ public class PagoManager {
 
     }
 
-        // Dentro de tu método registrarPagoReal()
-        int idPago = pagoDAO.insertar(pago);
-
-        if (idPago != -1) {
-            asistenciaDAO.marcarComoPagado(t.asistencias, idPago);
-
-            YearMonth periodoPago = YearMonth.from(fechaInicio);
-            String periodoString = String.format("%02d/%d", periodoPago.getMonthValue(), periodoPago.getYear());
-            //  LogHelper.log("Periodo de pago generado: " + periodoString);
-
-            List<Adelanto> adelantosAPagar = adelantoDAO.obtenerDeudasPorPeriodoDescuento(idTrabajador, periodoString);
-            //  LogHelper.log("Cantidad de adelantos obtenidos para ese periodo (" + periodoString + "): " + adelantosAPagar.size());
-
-            // LogHelper.log("PeriodoString usado para búsqueda: " + periodoString);
-            // LogHelper.log("Lista de adelantos a pagar obtenida: " + adelantosAPagar);
-            // LogHelper.log("Cantidad de adelantos: " + adelantosAPagar.size());
-            for (Adelanto a : adelantosAPagar) {
-                // LogHelper.log("Intentando actualizar deuda del adelanto ID=" + a.getIdAdelanto() + " a 'PAGADO'");
-                adelantoDAO.actualizarDeuda(a.getIdAdelanto(), "PAGADO");
-            }
-
-            LogHelper.log("Actualización de deudas completada para el trabajador ID=" + idTrabajador);
-        } else {
-            LogHelper.log("Error: no se pudo insertar el pago, no se actualizarán deudas.");
-        }
-
+        // Dentro de tu método registrarPagoReal(
         return pago;
     }
 
@@ -497,32 +472,45 @@ public class PagoManager {
     }
 
     // 🔹 Registra el pago en BD (recibe Pago ya calculado)
-    public int registrarPago(Pago pago) {
-        int idPago = pagoDAO.insertar(pago);
-        if (idPago != -1) {
-            // Marcar asistencias pagadas
-            List<Asistencia> asistencias = asistenciaDAO.obtenerNoPagadas(
-                    pago.getIdTrabajador(),
-                    LocalDate.of(Integer.parseInt(pago.getPeriodo().split("/")[1]),
-                            Integer.parseInt(pago.getPeriodo().split("/")[0]), 1),
-                    LocalDate.of(Integer.parseInt(pago.getPeriodo().split("/")[1]),
-                            Integer.parseInt(pago.getPeriodo().split("/")[0]),
-                            LocalDate.of(Integer.parseInt(pago.getPeriodo().split("/")[1]),
-                                    Integer.parseInt(pago.getPeriodo().split("/")[0]), 1)
-                                    .lengthOfMonth()
-                    )
-            );
-            asistenciaDAO.marcarComoPagado(asistencias, idPago);
+public int registrarPago(Pago pago) throws SQLException {
 
-            // Cancelar adelantos aplicados
-            List<Adelanto> adelantosPendientes = adelantoDAO
-                    .obtenerPendientesPorTrabajador(pago.getIdTrabajador());
-            for (Adelanto a : adelantosPendientes) {
-                adelantoDAO.marcarComoCancelado(a.getIdAdelanto());
-            }
-        }
-        return idPago;
+    int idPago = pagoDAO.insertar(pago);
+
+    if (idPago == -1) {
+        LogHelper.log("Error: no se pudo insertar el pago, no se actualizarán deudas.");
+        return -1;
     }
+
+    // 🔹 Obtener periodo desde el pago (MM/YYYY)
+    int mes = Integer.parseInt(pago.getPeriodo().split("/")[0]);
+    int anio = Integer.parseInt(pago.getPeriodo().split("/")[1]);
+
+    LocalDate fechaInicio = LocalDate.of(anio, mes, 1);
+    LocalDate fechaFin = fechaInicio.withDayOfMonth(fechaInicio.lengthOfMonth());
+
+    // 🔹 Marcar asistencias como pagadas
+    List<Asistencia> asistencias = asistenciaDAO.obtenerNoPagadas(
+        pago.getIdTrabajador(),
+        fechaInicio,
+        fechaFin
+    );
+    asistenciaDAO.marcarComoPagado(asistencias, idPago);
+
+    // 🔹 Marcar adelantos del período como PAGADO
+    List<Adelanto> adelantosAPagar =
+        adelantoDAO.obtenerDeudasPorPeriodoDescuento(
+            pago.getIdTrabajador(),
+            pago.getPeriodo()
+        );
+
+    for (Adelanto a : adelantosAPagar) {
+        adelantoDAO.actualizarDeuda(a.getIdAdelanto(), "PAGADO");
+    }
+
+    LogHelper.log("Pago registrado correctamente. ID=" + idPago);
+
+    return idPago;
+}
 
     // 🔹 Lista préstamos activos (0 = todos)
     public List<Prestamo> listarPrestamos(int idTrabajador) {
