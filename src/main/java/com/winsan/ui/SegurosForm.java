@@ -15,8 +15,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import com.winsan.util.Logger;
+
 
 /**
  * Formulario principal para la gestión de seguros (SCTR y Vida Ley).
@@ -94,7 +94,7 @@ private JTable tablaBeneficiariosReales;
         
         
         // Modelo para beneficiarios REALES (los que vienen de BD)
-String[] columnasBenefReales = {"Nombre", "Apellido", "Parentesco", "Porcentaje"};
+String[] columnasBenefReales = {"DNI","Nombre", "Apellido", "Parentesco", "Porcentaje"};
 modeloBeneficiariosReales = new DefaultTableModel(columnasBenefReales, 0) {
     @Override
     public boolean isCellEditable(int row, int column) {
@@ -145,7 +145,7 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
 
         
         // Configurar modelo para beneficiarios
-        String[] columnasBeneficiarios = {"Nombre", "Apellido", "Parentesco", "Porcentaje"};
+        String[] columnasBeneficiarios = {"DNI","Nombre", "Apellido", "Parentesco", "Porcentaje"};
         modeloBeneficiarios = new DefaultTableModel(columnasBeneficiarios, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -186,7 +186,7 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value instanceof Trabajador) {
                     Trabajador t = (Trabajador) value;
-                    setText(t.getNombres() + " " + t.getApellidos() + " - " + t.getDni());
+                    setText(t.getNombres() + " " + t.getApellidos());
                 }
                 if (isSelected) {
                     setBackground(COLOR_SECUNDARIO);
@@ -329,6 +329,7 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
 
         for (Beneficiario b : lista) {
             modeloBeneficiariosReales.addRow(new Object[]{
+                b.getDni(),
                 b.getNombres(),
                 b.getApellidos(),
                 b.getParentesco(),
@@ -654,7 +655,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
             try {
                 cargarSegurosSCTR();
             } catch (SQLException ex) {
-                Logger.getLogger(SegurosForm.class.getName()).log(Level.SEVERE, null, ex);
+                JOptionPane.showMessageDialog(rootPane, ex.getMessage(), "Error", HEIGHT);
             }
         });
         toolBar.add(btnTodosSCTR);
@@ -674,7 +675,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
             try {
                 cargarSegurosVidaLey();
             } catch (SQLException ex) {
-                Logger.getLogger(SegurosForm.class.getName()).log(Level.SEVERE, null, ex);
+                    JOptionPane.showMessageDialog(null, ex.getMessage(), "Error", HEIGHT);
             }
         });
         toolBar.add(btnTodosVidaLey);
@@ -885,10 +886,13 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         modeloBeneficiarios.setRowCount(0);
         for (Beneficiario beneficiario : beneficiariosTemporales) {
             modeloBeneficiarios.addRow(new Object[]{
+                beneficiario.getDni(),
                 beneficiario.getNombres(),
                 beneficiario.getApellidos(),
                 beneficiario.getParentesco(),
                 beneficiario.getPorcentaje() + "%"
+                    
+                
             });
         }
     }
@@ -903,6 +907,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
 
     for (Beneficiario b : lista) {
         modeloBeneficiarios.addRow(new Object[]{
+                b.getDni(),
                 b.getNombres(),
                 b.getApellidos(),
                 b.getParentesco(),
@@ -1001,6 +1006,7 @@ class BeneficiarioDialog extends JDialog {
     private final Color COLOR_TITULOS = new Color(44, 62, 80);
     private final Color COLOR_FONDO = new Color(245, 245, 245);
 
+    private JTextField txtDni;
     private JTextField txtNombres;
     private JTextField txtApellidos;
     private JTextField txtParentesco;
@@ -1016,7 +1022,11 @@ class BeneficiarioDialog extends JDialog {
         setLayout(new GridLayout(5, 2, 10, 10));
         ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        // Componentes
+        // Componentes        
+        add(createStyledLabel("DNI:"));
+        txtDni = createStyledTextField();
+        add(txtDni);
+        
         add(createStyledLabel("Nombres:"));
         txtNombres = createStyledTextField();
         add(txtNombres);
@@ -1119,6 +1129,9 @@ class BeneficiarioDialog extends JDialog {
     private void aceptar() {
         if (validarCampos()) {
             beneficiario = new Beneficiario();
+            Logger.info("Info TxTDni: " + txtDni);
+            beneficiario.setDni(txtDni.getText().trim());
+            Logger.info("Dni Model: " + beneficiario.getDni());
             beneficiario.setNombres(txtNombres.getText().trim());
             beneficiario.setApellidos(txtApellidos.getText().trim());
             beneficiario.setParentesco(txtParentesco.getText().trim());
@@ -1134,6 +1147,21 @@ class BeneficiarioDialog extends JDialog {
     }
 
     private boolean validarCampos() {
+        if(txtDni.getText().isEmpty()){
+            JOptionPane.showMessageDialog(this, "Ingrese el DNI del beneficiario");
+            return false;
+        }
+        
+        if(txtDni.getText().length() > 8 || txtDni.getText().length() < 8 ){
+            JOptionPane.showMessageDialog(this, "Ingrese la cantidad correcta de dígitos del DNI (8 dígitos)");
+            return false;
+        }
+        
+        if(!txtDni.getText().matches("\\d+")){
+            JOptionPane.showMessageDialog(this, "El DNI solo debe contener números");
+            return false;
+        }
+        
         if (txtNombres.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Ingrese los nombres del beneficiario");
             return false;

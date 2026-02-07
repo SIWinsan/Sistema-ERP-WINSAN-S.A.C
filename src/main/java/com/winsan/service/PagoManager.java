@@ -63,7 +63,8 @@ public class PagoManager {
             if (a.getHoraSalida() != null) {
                 BigDecimal pagoDiario = asistenciaManager.calcularPagoDiario(a, trabajador.getSueldoBase());
                 if (pagoDiario != null) {
-                    t.sueldoNeto = t.sueldoNeto.add(pagoDiario);
+                    BigDecimal valor_redondeado = (t.sueldoNeto.add(pagoDiario)).setScale(0,RoundingMode.HALF_UP);
+                    t.sueldoNeto = valor_redondeado;
                 }
             }
         }

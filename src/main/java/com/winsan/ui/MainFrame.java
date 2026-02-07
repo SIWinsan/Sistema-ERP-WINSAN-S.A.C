@@ -77,8 +77,8 @@ public class MainFrame extends JFrame {
         setupHoraTimer();
 
         setTitle("Sistema de Gestión WINSAN S.A.C.");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+
        addWindowListener(new java.awt.event.WindowAdapter() {
     @Override
     public void windowClosing(java.awt.event.WindowEvent e) {

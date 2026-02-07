@@ -17,19 +17,21 @@ public class BeneficiarioManager {
     /**
      * Registra un nuevo beneficiario.
      */
-    public int registrarBeneficiario(int idSeguroVidaLey, String nombres, 
+    public int registrarBeneficiario(int idSeguroVidaLey,String dni, String nombres, 
                                     String apellidos, String parentesco, 
                                     double porcentaje) {
         if (!validarDatos(nombres, apellidos, parentesco, porcentaje)) {
             return -1;
         }
 
-        Beneficiario beneficiario = new Beneficiario(idSeguroVidaLey, nombres, apellidos, parentesco, porcentaje);
+        Beneficiario beneficiario = new Beneficiario(idSeguroVidaLey, dni,nombres, apellidos, parentesco, porcentaje);
         return beneficiarioDAO.insertar(beneficiario);
     }
 
     /**
      * Obtiene beneficiarios por seguro.
+     * @param idSeguro
+     * @return 
      */
     public List<Beneficiario> obtenerBeneficiariosPorSeguro(int idSeguro) {
         return beneficiarioDAO.obtenerPorSeguro(idSeguro);

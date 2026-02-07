@@ -6,6 +6,7 @@ package com.winsan.model;
 public class Beneficiario {
     private int idBeneficiario;
     private int idSeguroVidaLey;
+    private String dni;
     private String nombres;
     private String apellidos;
     private String parentesco;
@@ -13,13 +14,26 @@ public class Beneficiario {
 
     public Beneficiario() {}
 
-    public Beneficiario(int idSeguroVidaLey, String nombres, String apellidos, String parentesco, double porcentaje) {
+    public Beneficiario(int idSeguroVidaLey, String dni, String nombres, String apellidos, String parentesco, double porcentaje) {
         this.idSeguroVidaLey = idSeguroVidaLey;
+        this.dni = dni;
         this.nombres = nombres;
         this.apellidos = apellidos;
         this.parentesco = parentesco;
         this.porcentaje = porcentaje;
     }
+
+    public String getDni() {
+        return dni;
+    }
+
+    public void setDni(String dni) {
+        this.dni = dni;
+    }
+
+    
+  
+
 
     // Getters y Setters
     public int getIdBeneficiario() { return idBeneficiario; }
@@ -48,6 +62,7 @@ public class Beneficiario {
     public String toString() {
         return "Beneficiario{" +
                 "idBeneficiario=" + idBeneficiario +
+                ", dni='" + dni +
                 ", nombres='" + nombres + '\'' +
                 ", apellidos='" + apellidos + '\'' +
                 ", parentesco='" + parentesco + '\'' +

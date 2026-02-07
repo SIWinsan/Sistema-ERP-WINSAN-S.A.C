@@ -2,6 +2,7 @@ package com.winsan.dao;
 
 import com.winsan.model.Beneficiario;
 import com.winsan.util.DatabaseConnection;
+import com.winsan.util.Logger;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,16 +21,17 @@ public class BeneficiarioDAO {
      * Inserta un beneficiario (con transacción externa).
      */
     public int insertar(Beneficiario beneficiario, Connection conn) throws SQLException {
-        String sql = "INSERT INTO Beneficiario (id_seguro_vida_ley, nombres, apellidos, parentesco, porcentaje) " +
+        String sql = "INSERT INTO Beneficiario (id_seguro_vida_ley,dni, nombres, apellidos, parentesco, porcentaje) " +
                      "VALUES (?, ?, ?, ?, ?)";
         
         try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             stmt.setInt(1, beneficiario.getIdSeguroVidaLey());
-            stmt.setString(2, beneficiario.getNombres());
-            stmt.setString(3, beneficiario.getApellidos());
-            stmt.setString(4, beneficiario.getParentesco());
-            stmt.setDouble(5, beneficiario.getPorcentaje());
-            
+            stmt.setString(2, beneficiario.getDni());
+            stmt.setString(3, beneficiario.getNombres());
+            stmt.setString(4, beneficiario.getApellidos());
+            stmt.setString(5, beneficiario.getParentesco());
+            stmt.setDouble(6, beneficiario.getPorcentaje());
+           
             int affectedRows = stmt.executeUpdate();
             
             if (affectedRows > 0) {
@@ -113,7 +115,7 @@ public class BeneficiarioDAO {
     List<Beneficiario> bene = new ArrayList<>();
 
     String sql = 
-        "SELECT b.id_seguro_vida_ley, b.nombres, b.apellidos, b.parentesco, b.porcentaje " +
+        "SELECT b.id_seguro_vida_ley, b.dni, b.nombres, b.apellidos, b.parentesco, b.porcentaje " +
         "FROM beneficiario b " +
         "WHERE b.id_seguro_vida_ley = ?";
 
@@ -128,11 +130,19 @@ public class BeneficiarioDAO {
                 Beneficiario bn = new Beneficiario();
 
                 bn.setIdSeguroVidaLey(rs.getInt("id_seguro_vida_ley"));
+                bn.setDni(rs.getString("dni"));
                 bn.setNombres(rs.getString("nombres"));
                 bn.setApellidos(rs.getString("apellidos"));
                 bn.setParentesco(rs.getString("parentesco"));
                 bn.setPorcentaje(rs.getInt("porcentaje"));
-
+                Logger.info("Cargando datos: " + bn.getIdSeguroVidaLey() + 
+                        "\n" + bn.getDni()+
+                        "\n" + bn.getNombres()+ 
+                        "\n" + bn.getApellidos()+
+                        "\n" + bn.getParentesco() + 
+                        "\n" + bn.getPorcentaje()
+                        
+                );
                 bene.add(bn);
             }
         }
@@ -152,6 +162,7 @@ public class BeneficiarioDAO {
         Beneficiario beneficiario = new Beneficiario();
         beneficiario.setIdBeneficiario(rs.getInt("id_beneficiario"));
         beneficiario.setIdSeguroVidaLey(rs.getInt("id_seguro_vida_ley"));
+        beneficiario.setDni(rs.getString("dni"));
         beneficiario.setNombres(rs.getString("nombres"));
         beneficiario.setApellidos(rs.getString("apellidos"));
         beneficiario.setParentesco(rs.getString("parentesco"));
