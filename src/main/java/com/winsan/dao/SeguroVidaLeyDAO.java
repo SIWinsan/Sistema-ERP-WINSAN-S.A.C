@@ -69,13 +69,14 @@ public class SeguroVidaLeyDAO {
                 }
             } catch (SQLException ex) {
             }
-            System.err.println("Error al insertar Seguro Vida Ley: " + e.getMessage());
+            Logger.error("Error al insertar Seguro Vida Ley: " + e.getMessage());
         } finally {
             try {
                 if (conn != null) {
                     conn.setAutoCommit(true);
                 }
             } catch (SQLException e) {
+                Logger.error("Error al insertar Seguro Vida Ley: " + e.getMessage());
             }
         }
         return -1;

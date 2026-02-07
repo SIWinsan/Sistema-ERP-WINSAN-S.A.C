@@ -344,6 +344,7 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         cboLugar.addItem("🏢 Todos");
         cboLugar.addItem("🔧 Taller");
         cboLugar.addItem("🍺 Backus");
+         cboLugar.addItem("👨‍💼 Oficina");
 
         cboEstado.removeAllItems();
         cboEstado.addItem("📋 Todos");

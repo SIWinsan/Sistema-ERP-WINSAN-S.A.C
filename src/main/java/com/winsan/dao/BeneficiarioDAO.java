@@ -22,7 +22,7 @@ public class BeneficiarioDAO {
      */
     public int insertar(Beneficiario beneficiario, Connection conn) throws SQLException {
         String sql = "INSERT INTO Beneficiario (id_seguro_vida_ley,dni, nombres, apellidos, parentesco, porcentaje) " +
-                     "VALUES (?, ?, ?, ?, ?)";
+                     "VALUES (?, ?, ?, ?, ?,?)";
         
         try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             stmt.setInt(1, beneficiario.getIdSeguroVidaLey());
