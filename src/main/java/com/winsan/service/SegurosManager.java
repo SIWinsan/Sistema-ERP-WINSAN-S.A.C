@@ -72,7 +72,9 @@ private final BeneficiarioDAO beneficiarioDAO;
         SeguroVidaLey vidaLey = vidaLeyManager.obtenerSeguroVidaLeyActivo(idTrabajador);
         if (vidaLey != null && vidaLey.getFechaFin() != null) {
             long diasVidaLey = vidaLey.diasHastaVencimiento();
+            Logger.info("Días hasta vencimiento de seguro Ley: " + diasVidaLey);
             if (diasVidaLey <= 30 && diasVidaLey >= 0) {
+                
                 alertas.append("Vida Ley vence en ").append(diasVidaLey).append(" días.");
             }
         }

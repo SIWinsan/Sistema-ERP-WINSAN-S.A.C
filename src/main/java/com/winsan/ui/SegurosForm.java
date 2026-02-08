@@ -761,7 +761,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
                 limpiarFormularioSCTR();
                 cargarSegurosSCTR();
             }else{
-            JOptionPane.showMessageDialog(this, "Error: Trabajador con un seguro ya registrado con un estado ACTIVO o DNI ya existente. " , "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error: Trabajador con un seguro ya registrado con un estado ACTIVO. " , "Error", JOptionPane.ERROR_MESSAGE);
                
             }
         } catch (Exception e) {
@@ -957,6 +957,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
                 seguro.getFechaFin() != null ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "N/A",
                 seguro.getEstado(),
                 seguro.getFechaFin() != null ? seguro.diasHastaVencimiento() + " días" : "Sin fecha fin"
+                
             });
         }
     }

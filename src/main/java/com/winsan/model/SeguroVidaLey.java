@@ -1,6 +1,8 @@
 package com.winsan.model;
 
+import com.winsan.util.Logger;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -74,7 +76,11 @@ public class SeguroVidaLey {
      */
     public long diasHastaVencimiento() {
         if (fechaFin == null) return Long.MAX_VALUE;
+        
+        long dias = ChronoUnit.DAYS.between(LocalDate.now(), fechaFin);
+         Logger.info("Días hasta vencimiento de seguro Ley: " + dias);
         return LocalDate.now().until(fechaFin).getDays();
+           
     }
 
     /**
