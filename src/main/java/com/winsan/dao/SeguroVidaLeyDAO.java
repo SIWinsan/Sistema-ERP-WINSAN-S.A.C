@@ -1,4 +1,4 @@
-package com.winsan.dao;
+    package com.winsan.dao;
 
 import com.winsan.dto.SeguroVidaLeyGeneralDTO;
 import com.winsan.model.SeguroVidaLey;
@@ -387,6 +387,7 @@ public class SeguroVidaLeyDAO {
         }
         return false;
     }
+    
     
     
    

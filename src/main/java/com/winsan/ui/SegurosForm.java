@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import com.winsan.util.Logger;
+import javax.swing.table.DefaultTableCellRenderer;
 
 
 /**
@@ -69,6 +70,7 @@ private JTable tablaBeneficiariosReales;
         
         setVisible(true);
     }
+    
 
     private void initialize() {
         segurosManager = new SegurosManager();
@@ -84,6 +86,8 @@ private JTable tablaBeneficiariosReales;
         getContentPane().setBackground(COLOR_FONDO);
     }
 
+    
+    
     private void setupComponents() {
         // Configurar el tabbedPane con estilo
         tabbedPane = new JTabbedPane();
@@ -345,20 +349,46 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
     }
 }
     // Métodos auxiliares para crear componentes con estilo
-    private JTable createStyledTable(DefaultTableModel model) {
-        JTable table = new JTable(model);
-        table.setRowHeight(25);
-        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
-        table.getTableHeader().setBackground(COLOR_TABLA_HEADER);
-        table.getTableHeader().setForeground(Color.WHITE);
-        table.setSelectionBackground(COLOR_SECUNDARIO);
-        table.setSelectionForeground(Color.WHITE);
-        table.setGridColor(new Color(200, 200, 200));
-        table.setShowGrid(true);
-        return table;
+
+private JTable createStyledTable(DefaultTableModel model) {
+
+    JTable table = new JTable(model);
+
+    table.setRowHeight(25);
+    table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+    table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+    table.getTableHeader().setBackground(COLOR_TABLA_HEADER);
+    table.getTableHeader().setForeground(Color.WHITE);
+
+    table.setSelectionBackground(new Color(180, 200, 220));
+    table.setSelectionForeground(Color.BLACK);
+
+    table.setGridColor(new Color(200, 200, 200));
+    table.setShowGrid(true);
+
+    return table;
+}
+
+
+private void aplicarColorFila(Component c, long dias, boolean proximo) {
+
+    if (c instanceof JComponent) {
+        JComponent jc = (JComponent) c;
+        jc.setOpaque(true); // 🔥 ahora sí existe
     }
 
+    c.setForeground(Color.BLACK);
+
+    if (dias < 0) {
+        c.setBackground(new Color(255, 180, 180)); // 🔴 Vencido
+    } else if (proximo) {
+        c.setBackground(new Color(255, 230, 150)); // 🟠 Próximo a vencer
+    } else {
+        c.setBackground(Color.WHITE);
+    }
+}
+
+    
     private JComboBox<String> createStyledComboBox(String[] items) {
         JComboBox<String> combo = new JComboBox<>(items);
         styleComboBox(combo);
@@ -922,46 +952,72 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
     }
 
     // Métodos utilitarios
-    private void actualizarTablaSCTR(List<SeguroSCTR> seguros) {
-        modeloSCTR.setRowCount(0);
-        for (SeguroSCTR seguro : seguros) {
-            Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
-            String nombreTrabajador = trabajador != null
-                    ? trabajador.getNombres() + " " + trabajador.getApellidos() : "N/A";
-            
-            modeloSCTR.addRow(new Object[]{
+private void actualizarTablaSCTR(List<SeguroSCTR> seguros) {
+    modeloSCTR.setRowCount(0);
+
+    for (SeguroSCTR seguro : seguros) {
+        Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
+        String nombreTrabajador = trabajador != null
+                ? trabajador.getNombres() + " " + trabajador.getApellidos()
+                : "N/A";
+
+        Long dias = seguro.getFechaFin() != null
+                ? seguro.diasHastaVencimiento()
+                : null;
+
+        modeloSCTR.addRow(new Object[]{
                 seguro.getIdSeguroSctr(),
                 seguro.getIdTrabajador(),
                 nombreTrabajador,
                 seguro.getTipoSctr(),
                 seguro.getFechaInicio().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                seguro.getFechaFin() != null ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "N/A",
+                seguro.getFechaFin() != null
+                        ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        : "N/A",
                 seguro.getEstado(),
-                seguro.getFechaFin() != null ? seguro.diasHastaVencimiento()+ " días" : "Sin fecha fin"
-            });
-        }
+                dias
+        });
     }
 
-    private void actualizarTablaVidaLey(List<SeguroVidaLey> seguros) {
-        modeloVidaLey.setRowCount(0);
-        for (SeguroVidaLey seguro : seguros) {
-            Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
-            String nombreTrabajador = trabajador != null
-                    ? trabajador.getNombres() + " " + trabajador.getApellidos() : "N/A";
+    // Renderer igual que EMO
+    tablaSCTR.getColumnModel()
+            .getColumn(7)
+            .setCellRenderer(new DiasRestantesRenderer());
+}
 
-            modeloVidaLey.addRow(new Object[]{
+
+ private void actualizarTablaVidaLey(List<SeguroVidaLey> seguros) {
+    modeloVidaLey.setRowCount(0);
+
+    for (SeguroVidaLey seguro : seguros) {
+        Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
+        String nombreTrabajador = trabajador != null
+                ? trabajador.getNombres() + " " + trabajador.getApellidos()
+                : "N/A";
+
+        Long dias = seguro.getFechaFin() != null
+                ? seguro.diasHastaVencimiento()
+                : null;
+
+        modeloVidaLey.addRow(new Object[]{
                 seguro.getIdSeguroVidaLey(),
                 seguro.getIdTrabajador(),
                 nombreTrabajador,
                 seguro.getFechaInicio().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                seguro.getFechaFin() != null ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "N/A",
+                seguro.getFechaFin() != null
+                        ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        : "N/A",
                 seguro.getEstado(),
-                seguro.getFechaFin() != null ? seguro.diasHastaVencimiento() + " días" : "Sin fecha fin"
-                
-            });
-        }
+                dias
+        });
     }
 
+    tablaVidaLey.getColumnModel()
+            .getColumn(6)
+            .setCellRenderer(new DiasRestantesRenderer());
+}
+
+    
     private LocalDate parseFecha(String fechaStr) throws Exception {
         try {
             String[] partes = fechaStr.split("/");
@@ -978,6 +1034,42 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
             throw new Exception("Formato de fecha inválido. Use dd/mm/aaaa");
         }
     }
+
+  private class DiasRestantesRenderer extends DefaultTableCellRenderer {
+
+    @Override
+    public Component getTableCellRendererComponent(
+            JTable table, Object value,
+            boolean isSelected, boolean hasFocus,
+            int row, int column) {
+
+        Component c = super.getTableCellRendererComponent(
+                table, value, isSelected, hasFocus, row, column);
+
+        if (!isSelected && value instanceof Long) {
+            long dias = (Long) value;
+
+            if (dias < 0) {
+                // 🔴 VENCIDO
+                c.setBackground(new Color(255, 180, 180));
+            } else if (dias <= 7) {
+                // 🔴 CRÍTICO (1 semana)
+                c.setBackground(new Color(255, 100, 100));
+            } else if (dias <= 15) {
+                // 🟠 ALERTA
+                c.setBackground(new Color(255, 200, 120));
+            } else if (dias <= 30) {
+                // 🟡 PRÓXIMO (1 mes)
+                c.setBackground(new Color(255, 255, 180));
+            } else {
+                // NORMAL
+                c.setBackground(table.getBackground());
+            }
+        }
+
+        return c;
+    }
+}
 
     private void limpiarFormularioSCTR() {
         cmbTrabajadorSCTR.setSelectedIndex(-1);

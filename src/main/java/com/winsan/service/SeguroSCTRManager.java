@@ -200,7 +200,8 @@ public class SeguroSCTRManager {
                 Logger.ok("Nuevo estado actualizado: " + estado);
                 return seguroSCTRDAO.ActualizarEstado(id_seguro, estado);
             } else {
-                Logger.error("Error al actualizar el estado del seguro a " + estado);
+                Logger.error("Error al actualizar "
+                        + "el estado del seguro a " + estado);
                 Logger.info("Id del seguro: " + id_seguro);
                 Logger.info("Id del trabajador: " + id_seguro);
                 Logger.error("Estado intentado: " + estado);

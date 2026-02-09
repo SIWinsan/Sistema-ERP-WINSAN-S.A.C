@@ -80,7 +80,10 @@ public class SeguroSCTR {
     }
 
     
-    
+        public boolean estaProximoAVencer() {
+        long dias = diasHastaVencimiento();
+        return dias >= 0 && dias <= 30;
+    }
     
     @Override
     public String toString() {

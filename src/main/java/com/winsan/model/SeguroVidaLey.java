@@ -82,7 +82,11 @@ public class SeguroVidaLey {
         return dias;
            
     }
-
+    
+        public boolean estaProximoAVencer() {
+        long dias = diasHastaVencimiento();
+        return dias >= 0 && dias <= 30;
+    }
     /**
      * Verifica si la suma de porcentajes de beneficiarios es 100%.
      */
