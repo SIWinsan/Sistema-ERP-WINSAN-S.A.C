@@ -1,6 +1,7 @@
 package com.winsan.model;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Clase modelo que representa un Examen Médico Ocupacional (EMO).
@@ -118,7 +119,11 @@ public class EMO {
      * @return Días restantes (negativo si ya venció)
      */
     public long diasHastaVencimiento() {
-        return LocalDate.now().until(fechaVencimiento).getDays();
+        if(fechaVencimiento==null)return Long.MAX_VALUE;
+        
+        long dias = ChronoUnit.DAYS.between(LocalDate.now(), fechaVencimiento);
+        
+        return dias;
     }
 
     /**

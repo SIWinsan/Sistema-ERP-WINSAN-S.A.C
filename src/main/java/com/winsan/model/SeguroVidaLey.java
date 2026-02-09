@@ -78,8 +78,8 @@ public class SeguroVidaLey {
         if (fechaFin == null) return Long.MAX_VALUE;
         
         long dias = ChronoUnit.DAYS.between(LocalDate.now(), fechaFin);
-         Logger.info("Días hasta vencimiento de seguro Ley: " + dias);
-        return LocalDate.now().until(fechaFin).getDays();
+         Logger.info("Días hasta vencimiento de seguro SCTR (Model): " + dias);
+        return dias;
            
     }
 

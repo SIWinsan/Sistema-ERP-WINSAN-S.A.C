@@ -168,6 +168,7 @@ public class SeguroSCTRManager {
         List<SeguroSCTR> seguros = seguroSCTRDAO.listarTodos();
         for (SeguroSCTR seguro : seguros) {
             Logger.info("Seguro ID: " + seguro.getIdTrabajador());
+            Logger.info("Fecha inicio; " + seguro.getFechaInicio());
             Logger.info("Fecha fin: " + seguro.getFechaFin());
 
             if (seguro.estaVencido()) {

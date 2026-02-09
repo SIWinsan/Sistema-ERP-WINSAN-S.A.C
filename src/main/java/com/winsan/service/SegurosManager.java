@@ -56,10 +56,13 @@ private final BeneficiarioDAO beneficiarioDAO;
     /**
      * Obtiene los seguros próximos a vencer de un trabajador.
      */
-    public String obtenerAlertasSeguros(int idTrabajador) {
-        StringBuilder alertas = new StringBuilder();
-
+    
+    public String obtenerAlertasSegurosSCTR(int idTrabajador){
+        
         // Verificar SCTR
+        
+       StringBuilder alertas = new StringBuilder();
+
         SeguroSCTR sctr = sctrManager.obtenerSeguroSCTRActivo(idTrabajador);
         if (sctr != null && sctr.getFechaFin() != null) {
             long diasSCTR = sctr.diasHastaVencimiento();
@@ -67,12 +70,27 @@ private final BeneficiarioDAO beneficiarioDAO;
                 alertas.append("SCTR vence en ").append(diasSCTR).append(" días. ");
             }
         }
+          return alertas.toString().isEmpty() ? "Sin alertas" : alertas.toString();
+    }
+    
+    
+    public String obtenerAlertasSeguros(int idTrabajador) {
+        StringBuilder alertas = new StringBuilder();
 
+        /* Verificar SCTR
+        SeguroSCTR sctr = sctrManager.obtenerSeguroSCTRActivo(idTrabajador);
+        if (sctr != null && sctr.getFechaFin() != null) {
+            long diasSCTR = sctr.diasHastaVencimiento();
+            if (diasSCTR <= 30 && diasSCTR >= 0) {
+                alertas.append("SCTR vence en ").append(diasSCTR).append(" días. ");
+            }
+        }
+        */
         // Verificar Vida Ley
         SeguroVidaLey vidaLey = vidaLeyManager.obtenerSeguroVidaLeyActivo(idTrabajador);
         if (vidaLey != null && vidaLey.getFechaFin() != null) {
             long diasVidaLey = vidaLey.diasHastaVencimiento();
-            Logger.info("Días hasta vencimiento de seguro Ley: " + diasVidaLey);
+            Logger.info("Días hasta vencimiento de seguro Ley (Manager): " + diasVidaLey);
             if (diasVidaLey <= 30 && diasVidaLey >= 0) {
                 
                 alertas.append("Vida Ley vence en ").append(diasVidaLey).append(" días.");

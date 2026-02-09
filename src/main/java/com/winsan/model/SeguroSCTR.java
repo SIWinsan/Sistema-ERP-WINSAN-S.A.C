@@ -1,6 +1,8 @@
 package com.winsan.model;
 
+import com.winsan.util.Logger;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Clase modelo que representa un Seguro SCTR (Salud y Pensiones).
@@ -71,7 +73,10 @@ public class SeguroSCTR {
      */
     public long diasHastaVencimiento() {
         if (fechaFin == null) return Long.MAX_VALUE;
-        return LocalDate.now().until(fechaFin).getDays();
+        
+        long dias = ChronoUnit.DAYS.between(LocalDate.now(), fechaFin);
+         Logger.info("Días hasta vencimiento de seguro Ley: " + dias);
+        return dias;
     }
 
     

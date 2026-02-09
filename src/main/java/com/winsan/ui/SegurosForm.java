@@ -928,7 +928,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
             Trabajador trabajador = trabajadorDAO.buscarPorId(seguro.getIdTrabajador());
             String nombreTrabajador = trabajador != null
                     ? trabajador.getNombres() + " " + trabajador.getApellidos() : "N/A";
-
+            
             modeloSCTR.addRow(new Object[]{
                 seguro.getIdSeguroSctr(),
                 seguro.getIdTrabajador(),
@@ -937,7 +937,7 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
                 seguro.getFechaInicio().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
                 seguro.getFechaFin() != null ? seguro.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "N/A",
                 seguro.getEstado(),
-                seguro.getFechaFin() != null ? seguro.diasHastaVencimiento() + " días" : "Sin fecha fin"
+                seguro.getFechaFin() != null ? seguro.diasHastaVencimiento()+ " días" : "Sin fecha fin"
             });
         }
     }
