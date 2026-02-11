@@ -25,11 +25,11 @@ public class MainFrame extends JFrame {
     private JLabel welcomeLabel;
     private boolean isDarkTheme = false;
 
-    private JButton[] quickButtons = new JButton[15];
+    private JButton[] quickButtons = new JButton[16];
     private String[] buttonLabels = {
         "Trabajadores", "Gestión EPP", "Asignación EPP", "Registro Asistencia", "Consulta Asistencia",
         "Cálculo Pagos", "Adelantos", "Préstamos", "Alimentación", "EMO",
-        "Seguros", "Reporte Inventario", "Reporte Asistencia", "Reporte Pagos", "Cambiar Tema"
+        "Seguros", "Reporte Inventario", "Reporte Asistencia", "Reporte Pagos","Procesos Legales", "Cambiar Tema"
     };
 
     private final Color[] buttonColorsLight = new Color[]{
@@ -37,7 +37,8 @@ public class MainFrame extends JFrame {
         new Color(186, 255, 201), new Color(186, 225, 255), new Color(255, 186, 255),
         new Color(255, 204, 204), new Color(204, 255, 229), new Color(204, 229, 255),
         new Color(255, 255, 204), new Color(204, 255, 255), new Color(255, 204, 229),
-        new Color(229, 204, 255), new Color(204, 255, 204), new Color(255, 229, 204)
+        new Color(229, 204, 255), new Color(204, 255, 204), new Color(255, 229, 204),
+        new Color(255, 229, 204), new Color(220, 200, 255)
     };
 
     private final Color[] buttonColorsDark = new Color[]{
@@ -45,7 +46,8 @@ public class MainFrame extends JFrame {
         new Color(46, 139, 87), new Color(70, 130, 180), new Color(138, 43, 226),
         new Color(165, 42, 42), new Color(0, 100, 0), new Color(25, 25, 112),
         new Color(189, 183, 107), new Color(0, 139, 139), new Color(199, 21, 133),
-        new Color(123, 104, 238), new Color(0, 128, 0), new Color(210, 105, 30)
+        new Color(123, 104, 238), new Color(0, 128, 0), new Color(210, 105, 30),
+        new Color(210, 105, 30), new Color(148, 0, 211)
     };
 
     private final Color backgroundLight = new Color(240, 240, 240);
@@ -295,10 +297,14 @@ desktopPane.setBackground(backgroundLight);
         alimentacionMenu.add(registroAlimentacionItem);
 
         JMenu saludMenu = new JMenu("Salud y Seguridad");
+        
         saludMenu.setMnemonic('U');
         JMenuItem emoItem = new JMenuItem("Exámenes Médicos (EMO)");
         emoItem.addActionListener(e -> abrirEMO());
         saludMenu.add(emoItem);
+        JMenuItem procesosLegalesItem = new JMenuItem("Procesos Legales");
+procesosLegalesItem.addActionListener(e -> abrirDefense());
+saludMenu.add(procesosLegalesItem);
         JMenuItem segurosItem = new JMenuItem("Seguros");
         segurosItem.addActionListener(e -> {
             try {
@@ -448,9 +454,12 @@ desktopPane.setBackground(backgroundLight);
             case 13:
                 abrirReportePagos();
                 break;
-            case 14:
-                cambiarTema();
-                break;
+       case 14:
+    abrirDefense();
+    break;
+case 15:
+    cambiarTema();
+    break;
             default:
                 break;
         }
@@ -592,4 +601,14 @@ desktopPane.setBackground(backgroundLight);
             frame.setVisible(true);
         });
     }
+    
+    private void abrirDefense() {
+    SwingUtilities.invokeLater(() -> {
+        DefenseForm defenseForm = new DefenseForm();
+        defenseForm.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        defenseForm.setLocationRelativeTo(this);
+        defenseForm.setVisible(true);
+    });
 }
+}
+    

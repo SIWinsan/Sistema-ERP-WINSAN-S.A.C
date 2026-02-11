@@ -252,7 +252,6 @@ for (int i = 0; i < table.getColumnCount(); i++) {
             c.setForeground(new Color(46, 204, 113)); // verde
             c.setFont(c.getFont().deriveFont(Font.BOLD));
         } else {
-            c.setForeground(new Color(150, 150, 150)); // gris/opaco
             c.setFont(c.getFont().deriveFont(Font.PLAIN));
         }
 
