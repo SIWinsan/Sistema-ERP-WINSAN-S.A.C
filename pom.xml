@@ -38,8 +38,35 @@
             <artifactId>flatlaf-extras</artifactId>
             <version>${flatlaf.version}</version>
         </dependency>
-
         
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
+            <version>4.5.14</version>
+        </dependency>
+
+    <dependency>
+    <groupId>com.github.lkqm</groupId>
+    <artifactId>hcnetsdk-java</artifactId>
+    <version>0.0.5</version>
+</dependency>
+
+
+
+    <dependency>
+    <groupId>net.java.dev.jna</groupId>
+    <artifactId>jna</artifactId>
+    <version>5.13.0</version>
+</dependency>
+
+<dependency>
+    <groupId>net.java.dev.jna</groupId>
+    <artifactId>jna-platform</artifactId>
+    <version>5.13.0</version>
+</dependency>
+
+ 
+
 
         <!-- MySQL Connector -->
         <dependency>
@@ -53,11 +80,7 @@
             <version>5.2.5</version>
         </dependency>
 
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi-ooxml</artifactId>
-            <version>5.2.5</version>
-        </dependency>
+      
         <!-- Apache POI para Excel -->
         <dependency>
             <groupId>org.apache.poi</groupId>

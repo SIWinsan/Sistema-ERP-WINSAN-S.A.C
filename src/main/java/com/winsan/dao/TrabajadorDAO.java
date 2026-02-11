@@ -24,8 +24,8 @@ public class TrabajadorDAO {
      * @return ID del trabajador insertado, -1 si hay error
      */
     public int insertar(Trabajador trabajador) {
-        String sql = "INSERT INTO Trabajador (dni, nombres, apellidos, cargo, fecha_contratacion, estado, sueldo_base) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO Trabajador (dni, nombres, apellidos, cargo, fecha_contratacion, estado, sueldo_base, fecha_fin) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?,?)";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -37,6 +37,7 @@ public class TrabajadorDAO {
             stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
             stmt.setString(6, trabajador.getEstado());
             stmt.setBigDecimal(7, trabajador.getSueldoBase());
+            stmt.setDate(8,Date.valueOf(trabajador.getFechaFin()));
             
             int affectedRows = stmt.executeUpdate();
             
@@ -180,7 +181,7 @@ public class TrabajadorDAO {
      */
     public boolean actualizar(Trabajador trabajador) {
         String sql = "UPDATE Trabajador SET dni = ?, nombres = ?, apellidos = ?, cargo = ?, " +
-                     "fecha_contratacion = ?, estado = ?, sueldo_base = ? WHERE id_trabajador = ?";
+                     "fecha_contratacion = ?, estado = ?, sueldo_base = ?, fecha_fin = ? WHERE id_trabajador = ?";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -192,7 +193,8 @@ public class TrabajadorDAO {
             stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
             stmt.setString(6, trabajador.getEstado());
             stmt.setBigDecimal(7, trabajador.getSueldoBase());
-            stmt.setInt(8, trabajador.getIdTrabajador());
+            stmt.setDate(8,Date.valueOf(trabajador.getFechaFin()));
+            stmt.setInt(9, trabajador.getIdTrabajador());
             
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -258,6 +260,12 @@ public class TrabajadorDAO {
         trabajador.setFechaContratacion(rs.getDate("fecha_contratacion").toLocalDate());
         trabajador.setEstado(rs.getString("estado"));
         trabajador.setSueldoBase(rs.getBigDecimal("sueldo_base"));
+        Date fechaFinSql = rs.getDate("fecha_fin");
+if (fechaFinSql != null) {
+    trabajador.setFechaFin(fechaFinSql.toLocalDate());
+} else {
+    trabajador.setFechaFin(null);
+}
         return trabajador;
     }
     

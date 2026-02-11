@@ -40,6 +40,7 @@ public class TrabajadorForm extends JFrame {
     private JTextField txtFechaContratacion;
     private JComboBox<String> cboEstado;
     private JTextField txtSueldoBase;
+    private JTextField txtFechaFin;
 
     // Botones
     private JButton btnNuevo;
@@ -83,8 +84,10 @@ public class TrabajadorForm extends JFrame {
         txtDni = createStyledTextField("Número de DNI (8 dígitos)");
         txtNombres = createStyledTextField("Nombres del trabajador");
         txtApellidos = createStyledTextField("Apellidos del trabajador");
-
-        cboCargo = new JComboBox<>(new String[]{
+        txtFechaFin = createStyledTextField("Formato: dd/MM/yyyy (solo si está inactivo)");
+        txtFechaFin.setToolTipText("Fecha fin de contrato (opcional)");
+        
+                cboCargo = new JComboBox<>(new String[]{
             "🔧 Mecanico", "🔥 Soldador", "🎨 Pintor", "⚙ Operario",
             "👷 Ayudante", "📊 Ingeniero", "🏗 Residente"
         });
@@ -107,7 +110,7 @@ public class TrabajadorForm extends JFrame {
         btnCancelar = createSecondaryButton("❌ Cancelar", "Cancelar operación");
 
         // Tabla
-        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Estado", "Sueldo Base"};
+        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación","Fecha fin de Contrato", "Estado", "Sueldo Base"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -115,10 +118,12 @@ public class TrabajadorForm extends JFrame {
             }
 
             @Override
-            public Class<?> getColumnClass(int columnIndex) {
-                if (columnIndex == 7) return BigDecimal.class;
-                return String.class;
-            }
+            
+public Class<?> getColumnClass(int columnIndex) {
+    if (columnIndex == 8) return BigDecimal.class;
+    return String.class;
+}
+
         };
 
         tablaTrabajadores = new JTable(modeloTabla);
@@ -136,6 +141,8 @@ public class TrabajadorForm extends JFrame {
         btnCancelar.setEnabled(false);
         btnEditar.setEnabled(false);
         btnEliminar.setEnabled(false);
+        
+        
     }
 
     private JTextField createStyledTextField(String tooltip) {
@@ -215,27 +222,44 @@ public class TrabajadorForm extends JFrame {
         centerRenderer.setHorizontalAlignment(JLabel.CENTER);
 
         for (int i = 0; i < table.getColumnCount(); i++) {
-            if (i == 0 || i == 1 || i == 5 || i == 6) {
+            if (i == 0 || i == 1 || i == 5 || i == 6 || i == 7) {
+
                 table.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
             }
         }
+        
+        // Aplicar renderer a todas las columnas para pintar fila completa
+FechaFinContratoRenderer renderer = new FechaFinContratoRenderer();
+for (int i = 0; i < table.getColumnCount(); i++) {
+    table.getColumnModel().getColumn(i).setCellRenderer(renderer);
+}
+
 
         // Renderer para columna de estado
-        table.getColumnModel().getColumn(6).setCellRenderer(new DefaultTableCellRenderer() {
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                                                           boolean isSelected, boolean hasFocus, int row, int column) {
-                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-                if (value != null && value.toString().contains("Activo")) {
-                    c.setForeground(ACCENT_COLOR);
-                    c.setFont(c.getFont().deriveFont(Font.BOLD));
-                } else {
-                    c.setForeground(Color.RED);
-                    c.setFont(c.getFont().deriveFont(Font.BOLD));
-                }
-                ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
-                return c;
-            }
-        });
+    table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
+    @Override
+    public Component getTableCellRendererComponent(
+            JTable table, Object value,
+            boolean isSelected, boolean hasFocus,
+            int row, int column) {
+
+        Component c = super.getTableCellRendererComponent(
+                table, value, isSelected, hasFocus, row, column);
+
+        String estado = value != null ? value.toString() : "";
+
+        if (estado.contains("Activo")) {
+            c.setForeground(new Color(46, 204, 113)); // verde
+            c.setFont(c.getFont().deriveFont(Font.BOLD));
+        } else {
+            c.setForeground(new Color(150, 150, 150)); // gris/opaco
+            c.setFont(c.getFont().deriveFont(Font.PLAIN));
+        }
+
+        ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
+        return c;
+    }
+});
     }
 
     private void setupLayout() {
@@ -306,6 +330,17 @@ public class TrabajadorForm extends JFrame {
         gbc.gridx = 1;
         gbc.weightx = 1.0;
         panelFormulario.add(txtSueldoBase, gbc);
+        
+        // Fila 5f
+        gbc.gridx = 0;
+        gbc.gridy = 4;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("📅 Fecha Fin:"), gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtFechaFin, gbc);
+
 
         // Panel de botones
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
@@ -363,6 +398,13 @@ public class TrabajadorForm extends JFrame {
         btnEditar.addActionListener(e -> editarTrabajador());
         btnEliminar.addActionListener(e -> eliminarTrabajador());
         btnCancelar.addActionListener(e -> cancelarOperacion());
+        cboEstado.addActionListener(e -> {
+    boolean inactivo = cboEstado.getSelectedItem().toString().contains("Inactivo");
+
+    if (!inactivo) {
+        txtFechaFin.setText("");
+    }
+});
     }
 
     private void cargarTrabajadores() {
@@ -372,16 +414,23 @@ public class TrabajadorForm extends JFrame {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
         for (Trabajador trabajador : trabajadores) {
-            Object[] fila = {
-                trabajador.getIdTrabajador(),
-                trabajador.getDni(),
-                trabajador.getNombres(),
-                trabajador.getApellidos(),
-                trabajador.getCargo(),
-                trabajador.getFechaContratacion().format(formatter),
-                trabajador.getEstado(),
-                "S/ " + trabajador.getSueldoBase()
-            };
+ String fechaFin = trabajador.getFechaFin() != null
+        ? trabajador.getFechaFin().format(formatter)
+        : "";
+
+Object[] fila = {
+    trabajador.getIdTrabajador(),
+    trabajador.getDni(),
+    trabajador.getNombres(),
+    trabajador.getApellidos(),
+    trabajador.getCargo(),
+    trabajador.getFechaContratacion().format(formatter),
+    fechaFin,
+    trabajador.getEstado(),
+    "S/ " + trabajador.getSueldoBase()
+};
+
+
             modeloTabla.addRow(fila);
         }
     }
@@ -413,6 +462,15 @@ public class TrabajadorForm extends JFrame {
         txtFechaContratacion.setText(trabajador.getFechaContratacion().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         cboEstado.setSelectedItem(trabajador.getEstado());
         txtSueldoBase.setText(trabajador.getSueldoBase().toString());
+        if (trabajador.getFechaFin() != null) {
+    txtFechaFin.setText(
+        trabajador.getFechaFin().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    );
+} else {
+    txtFechaFin.setText("");
+}
+
+        
     }
 
     private void limpiarCampos() {
@@ -423,6 +481,8 @@ public class TrabajadorForm extends JFrame {
         txtFechaContratacion.setText("");
         cboEstado.setSelectedIndex(0);
         txtSueldoBase.setText("");
+        txtFechaFin.setText("");
+
     }
 
     private void habilitarCampos(boolean habilitar) {
@@ -433,6 +493,8 @@ public class TrabajadorForm extends JFrame {
         txtFechaContratacion.setEnabled(habilitar);
         cboEstado.setEnabled(habilitar);
         txtSueldoBase.setEnabled(habilitar);
+        txtFechaFin.setEnabled(habilitar);
+
     }
 
     private void nuevoTrabajador() {
@@ -480,7 +542,20 @@ public class TrabajadorForm extends JFrame {
             trabajador.setNombres(txtNombres.getText().trim());
             trabajador.setApellidos(txtApellidos.getText().trim());
             trabajador.setCargo(((String) cboCargo.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
-            trabajador.setFechaContratacion(LocalDate.parse(txtFechaContratacion.getText().trim(),                    DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            trabajador.setFechaContratacion(LocalDate.parse(txtFechaContratacion.getText().trim(),
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            // Fecha fin (nullable)
+if (txtFechaFin.isEnabled() && !txtFechaFin.getText().trim().isEmpty()) {
+    trabajador.setFechaFin(
+        LocalDate.parse(
+            txtFechaFin.getText().trim(),
+            DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        )
+    );
+} else {
+    trabajador.setFechaFin(null);
+}
+
             trabajador.setEstado(((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
             trabajador.setSueldoBase(new BigDecimal(txtSueldoBase.getText().trim()));
 
@@ -600,9 +675,101 @@ public class TrabajadorForm extends JFrame {
                 return false;
             }
         }
+        
+        
+        // Validar fecha fin solo si el campo está habilitado
+if (txtFechaFin.isEnabled()) {
+
+    if (txtFechaFin.getText().trim().isEmpty()) {
+        JOptionPane.showMessageDialog(this,
+            "❌ Debe ingresar la fecha fin si el trabajador está inactivo.");
+        txtFechaFin.requestFocus();
+        return false;
+    }
+
+    try {
+        LocalDate fechaFin = LocalDate.parse(
+            txtFechaFin.getText().trim(),
+            DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        );
+
+        LocalDate fechaInicio = LocalDate.parse(
+            txtFechaContratacion.getText().trim(),
+            DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        );
+
+        if (fechaFin.isBefore(fechaInicio)) {
+            JOptionPane.showMessageDialog(this,
+                "❌ La fecha fin no puede ser menor a la fecha de contratación.");
+            txtFechaFin.requestFocus();
+            return false;
+        }
+
+    } catch (DateTimeParseException e) {
+        JOptionPane.showMessageDialog(this,
+            "❌ Formato de fecha fin inválido. Use dd/MM/yyyy");
+        txtFechaFin.requestFocus();
+        return false;
+    }
+}
+
 
         return true;
     }
+    
+    /**
+ * Renderer profesional para colorear fila según fecha fin de contrato
+ */
+private class FechaFinContratoRenderer extends DefaultTableCellRenderer {
+
+    private final Color COLOR_ADVERTENCIA = new Color(255, 255, 204);   // Amarillo suave
+    private final Color COLOR_CRITICO = new Color(255, 230, 153);       // Naranja suave
+    private final Color COLOR_VENCIDO = new Color(255, 204, 204);       // Rojo suave
+
+    @Override
+    public Component getTableCellRendererComponent(JTable table, Object value,
+                                                   boolean isSelected, boolean hasFocus,
+                                                   int row, int column) {
+
+        Component c = super.getTableCellRendererComponent(
+                table, value, isSelected, hasFocus, row, column);
+
+        if (!isSelected) {
+            try {
+                String fechaFinStr = table.getValueAt(row, 6).toString();
+
+                if (fechaFinStr != null && !fechaFinStr.trim().isEmpty()) {
+
+                    LocalDate fechaFin = LocalDate.parse(
+                            fechaFinStr,
+                            DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                    );
+
+                    long diasRestantes = java.time.temporal.ChronoUnit.DAYS
+                            .between(LocalDate.now(), fechaFin);
+
+                    if (diasRestantes < 0) {
+                        c.setBackground(COLOR_VENCIDO);
+                    } else if (diasRestantes <= 7) {
+                        c.setBackground(COLOR_CRITICO);
+                    } else if (diasRestantes <= 30) {
+                        c.setBackground(COLOR_ADVERTENCIA);
+                    } else {
+                        c.setBackground(table.getBackground());
+                    }
+
+                } else {
+                    c.setBackground(table.getBackground());
+                }
+
+            } catch (Exception e) {
+                c.setBackground(table.getBackground());
+            }
+        }
+
+        return c;
+    }
+}
 
     
 }

@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
+
 /**
  * Formulario para el registro de asistencia de trabajadores. Permite registrar
  * ingreso, salida y consultar asistencias.
@@ -55,11 +56,15 @@ public class AsistenciaForm extends JFrame {
         initializeComponents();
         setupLayout();
         setupEventListeners();
+        // Inicia el hilo que escucha el sensor
+
+    
+
         cargarTrabajadores();
         establecerFechaActual();
 
         // Configuración ventana principal
-         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setExtendedState(JFrame.MAXIMIZED_BOTH); // Maximizar ventana
         setMinimumSize(new Dimension(800, 600)); // Tamaño mínimo para buena usabilidad
         setLocationRelativeTo(null); // Centrar en pantalla
@@ -85,7 +90,7 @@ public class AsistenciaForm extends JFrame {
         txtHoraSalida = createStyledTextField("Formato: HH:mm");
 
         // Lugar de trabajo
-        cboLugarTrabajo = new JComboBox<>(new String[]{"Taller", "Backus","Oficina"});
+        cboLugarTrabajo = new JComboBox<>(new String[]{"Taller", "Backus", "Oficina"});
         cboLugarTrabajo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
         // Detalle de labor
@@ -94,8 +99,8 @@ public class AsistenciaForm extends JFrame {
         txtDetalleLabor.setLineWrap(true);
         txtDetalleLabor.setWrapStyleWord(true);
         txtDetalleLabor.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(200, 200, 200)),
-            BorderFactory.createEmptyBorder(5, 5, 5, 5)
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
         ));
 
         // Checkbox para feriado/domingo
@@ -116,10 +121,12 @@ public class AsistenciaForm extends JFrame {
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
-            
+
             @Override
             public Class<?> getColumnClass(int columnIndex) {
-                if (columnIndex == 5 || columnIndex == 6) return Double.class;
+                if (columnIndex == 5 || columnIndex == 6) {
+                    return Double.class;
+                }
                 return String.class;
             }
         };
@@ -133,8 +140,8 @@ public class AsistenciaForm extends JFrame {
         textField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         textField.setToolTipText(tooltip);
         textField.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(200, 200, 200)),
-            BorderFactory.createEmptyBorder(5, 5, 5, 5)
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
         ));
         return textField;
     }
@@ -148,7 +155,7 @@ public class AsistenciaForm extends JFrame {
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        
+
         // Efecto hover
         button.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
@@ -159,7 +166,7 @@ public class AsistenciaForm extends JFrame {
                 button.setBackground(PRIMARY_COLOR);
             }
         });
-        
+
         return button;
     }
 
@@ -171,11 +178,11 @@ public class AsistenciaForm extends JFrame {
         button.setFont(new Font("Segoe UI", Font.BOLD, 12));
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
-            BorderFactory.createEmptyBorder(10, 15, 10, 15)
+                BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
+                BorderFactory.createEmptyBorder(10, 15, 10, 15)
         ));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        
+
         // Efecto hover
         button.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
@@ -186,7 +193,7 @@ public class AsistenciaForm extends JFrame {
                 button.setBackground(Color.WHITE);
             }
         });
-        
+
         return button;
     }
 
@@ -201,11 +208,11 @@ public class AsistenciaForm extends JFrame {
         table.setShowGrid(true);
         table.setGridColor(new Color(220, 220, 220));
         table.setIntercellSpacing(new Dimension(1, 1));
-        
+
         // Centrar contenido en algunas columnas
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(JLabel.CENTER);
-        
+
         for (int i = 2; i <= 7; i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
         }
@@ -294,11 +301,11 @@ public class AsistenciaForm extends JFrame {
         // Panel de la tabla
         JScrollPane scrollPane = new JScrollPane(tablaAsistencias);
         scrollPane.setBorder(BorderFactory.createTitledBorder(
-            BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
-            "📊 Asistencias del Día", 
-            0, 0, 
-            new Font("Segoe UI", Font.BOLD, 12), 
-            PRIMARY_COLOR
+                BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
+                "📊 Asistencias del Día",
+                0, 0,
+                new Font("Segoe UI", Font.BOLD, 12),
+                PRIMARY_COLOR
         ));
 
         // Layout principal
@@ -310,9 +317,9 @@ public class AsistenciaForm extends JFrame {
         JPanel panel = new JPanel();
         panel.setBorder(BorderFactory.createTitledBorder(
                 BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
-                title, 
-                0, 0, 
-                new Font("Segoe UI", Font.BOLD, 12), 
+                title,
+                0, 0,
+                new Font("Segoe UI", Font.BOLD, 12),
                 PRIMARY_COLOR
         ));
         panel.setBackground(PANEL_BG);
@@ -338,10 +345,6 @@ public class AsistenciaForm extends JFrame {
         });
     }
 
-    
-    
-
-
     private void cargarTrabajadores() {
         cboTrabajador.removeAllItems();
         cboTrabajador.addItem(new ComboItem(0, "Seleccione un trabajador"));
@@ -365,17 +368,25 @@ public class AsistenciaForm extends JFrame {
 
     private void verificarAsistenciaExistente() {
         ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
-        if (item == null || item.getId() == 0) {
-            return;
-        }
+if (item == null || item.getId() == 0) {
+    return;
+}
+
 
         try {
             LocalDate fecha = LocalDate.parse(txtFecha.getText().trim(),
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
             // Buscar asistencia existente
-            Asistencia asistenciaExistente = asistenciaManager.obtenerAsistenciasPorPeriodo(
-                    item.getId(), fecha, fecha).stream().findFirst().orElse(null);
+         Asistencia asistenciaExistente = asistenciaManager.obtenerAsistenciasPorPeriodo(
+        item.getId(), fecha, fecha).stream().findFirst().orElse(null);
+
+if (asistenciaExistente != null && "Pendiente".equals(asistenciaExistente.getLugarTrabajo())) {
+    // Actualizas el lugar real antes de cerrar
+    asistenciaExistente.setLugarTrabajo((String)cboLugarTrabajo.getSelectedItem());
+    asistenciaManager.actualizarAsistencia(asistenciaExistente);
+}
+
 
             if (asistenciaExistente != null) {
                 // Mostrar datos existentes
@@ -599,4 +610,29 @@ public class AsistenciaForm extends JFrame {
             return texto;
         }
     }
+
+    public void procesarEventoSensor(int idTrabajador) {
+        LocalDate fecha = LocalDate.now();
+        LocalTime horaActual = LocalTime.now();
+
+        try {
+            Asistencia asistencia = asistenciaManager.obtenerAsistenciasPorPeriodo(
+                    idTrabajador, fecha, fecha).stream().findFirst().orElse(null);
+
+            if (asistencia == null) {
+                asistenciaManager.registrarIngreso(idTrabajador, fecha, horaActual, "Pendiente");
+                System.out.println("Ingreso automático registrado para ID " + idTrabajador + " (pendiente lugar)");
+            } else if (asistencia.getHoraSalida() == null) {
+                asistenciaManager.registrarSalida(idTrabajador, fecha, horaActual, "Salida automática");
+                System.out.println("Salida automática registrada para ID " + idTrabajador);
+            } else {
+                System.out.println("Trabajador ID " + idTrabajador + " ya completó su jornada.");
+            }
+
+            consultarAsistencias(); // Actualiza la tabla
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
 }

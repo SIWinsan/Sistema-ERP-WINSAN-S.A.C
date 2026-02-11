@@ -17,13 +17,14 @@ public class Trabajador {
     private LocalDate fechaContratacion;
     private String estado;
     private BigDecimal sueldoBase;
+    private LocalDate FechaFin;
 
     // Constructor por defecto
     public Trabajador() {}
 
     // Constructor con parámetros
-    public Trabajador(String dni, String nombres, String apellidos, String cargo,
-                     LocalDate fechaContratacion, String estado, BigDecimal sueldoBase) {
+
+    public Trabajador(String dni, String nombres, String apellidos, String cargo, LocalDate fechaContratacion, String estado, BigDecimal sueldoBase, LocalDate FechaFin) {
         this.dni = dni;
         this.nombres = nombres;
         this.apellidos = apellidos;
@@ -31,7 +32,9 @@ public class Trabajador {
         this.fechaContratacion = fechaContratacion;
         this.estado = estado;
         this.sueldoBase = sueldoBase;
+        this.FechaFin = FechaFin;
     }
+  
 
     // Getters y Setters
     public int getIdTrabajador() {
@@ -58,6 +61,14 @@ public class Trabajador {
         this.nombres = nombres;
     }
 
+    public LocalDate getFechaFin() {
+        return FechaFin;
+    }
+
+    public void setFechaFin(LocalDate FechaFin) {
+        this.FechaFin = FechaFin;
+    }
+    
     public String getApellidos() {
         return apellidos;
     }
@@ -117,8 +128,24 @@ public class Trabajador {
         return ChronoUnit.DAYS.between(fechaContratacion, LocalDate.now());
     }
 
-    
-    
+ 
+      public long diasHastaVencimiento() {
+        if(FechaFin==null)return Long.MAX_VALUE;
+        
+        long dias = ChronoUnit.DAYS.between(LocalDate.now(), FechaFin);
+        
+        return dias;
+    }
+
+    /**
+     * Verifica si el EMO está próximo a vencer (30 días).
+     * @return true si está próximo a vencer
+     */
+    public boolean estaProximoAVencer() {
+        long dias = diasHastaVencimiento();
+        return dias >= 0 && dias <= 30;
+    }
+
     
     @Override
     public String toString() {
