@@ -46,7 +46,7 @@ public class DatabaseConnection {
         try (InputStream input = getClass().getClassLoader().getResourceAsStream("database.properties")) {
             if (input == null) {
                 // Configuración por defecto si no existe el archivo
-                this.url = "jdbc:mysql://localhost:3306/winsan_db(2026)?useSSL=false&allowPublicKeyRetrieval=true";
+                this.url = "jdbc:mysql://localhost:3306/winsan_2026_prod?useSSL=false&allowPublicKeyRetrieval=true";
 
                 this.username = "root";
                 this.password = "Nesch0811?";
