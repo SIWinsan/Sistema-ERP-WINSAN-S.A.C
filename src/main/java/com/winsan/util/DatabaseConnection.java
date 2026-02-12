@@ -1,3 +1,4 @@
+
 package com.winsan.util;
 
 import java.sql.Connection;
@@ -59,7 +60,7 @@ public class DatabaseConnection {
         } catch (IOException e) {
             System.err.println("Error al cargar las propiedades de la base de datos: " + e.getMessage());
             // Configuración por defecto en caso de error
-            this.url = "jdbc:mysql://localhost:3306/winsan_db(2026)?useSSL=false&allowPublicKeyRetrieval=true";
+            this.url = "jdbc:mysql://localhost:3306/winsan_2026_prod?useSSL=false&allowPublicKeyRetrieval=true";
 
             this.username = "root";
             this.password = "Nesch0811?";
