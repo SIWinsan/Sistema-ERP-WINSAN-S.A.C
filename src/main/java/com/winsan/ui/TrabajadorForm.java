@@ -17,9 +17,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
- * Formulario para la gestión de trabajadores. Permite crear, editar, eliminar y
- * consultar trabajadores.
- */
+ * Formulario para la gestión de trabajadores. Permite crear, editar, eliminar y */
 public class TrabajadorForm extends JFrame {
 
     private TrabajadorDAO trabajadorDAO;
@@ -231,35 +229,43 @@ public class TrabajadorForm extends JFrame {
         }
 
         // Aplicar renderer a todas las columnas para pintar fila completa
-        FechaFinContratoRenderer renderer = new FechaFinContratoRenderer();
-        for (int i = 0; i < table.getColumnCount(); i++) {
-            table.getColumnModel().getColumn(i).setCellRenderer(renderer);
+      // Renderer para fechas (todas las columnas)
+FechaFinContratoRenderer renderer = new FechaFinContratoRenderer();
+for (int i = 0; i < table.getColumnCount(); i++) {
+    table.getColumnModel().getColumn(i).setCellRenderer(renderer);
+}
+
+// Renderer SOLO para columna Estado (7)
+table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
+    @Override
+    public Component getTableCellRendererComponent(
+            JTable table, Object value,
+            boolean isSelected, boolean hasFocus,
+            int row, int column) {
+
+        Component c = super.getTableCellRendererComponent(
+                table, value, isSelected, hasFocus, row, column);
+
+        String estado = value != null ? value.toString() : "";
+
+        if (!isSelected) {
+
+            if (estado.contains("Activo")) {
+                c.setForeground(new Color(39, 174, 96)); // Verde elegante
+            } 
+            else if (estado.contains("Inactivo")) {
+                c.setForeground(new Color(192, 57, 43)); // Rojo elegante
+            } 
+            else {
+                c.setForeground(Color.BLACK);
+            }
         }
 
-        // Renderer para columna de estado
-        table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(
-                    JTable table, Object value,
-                    boolean isSelected, boolean hasFocus,
-                    int row, int column) {
+        ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
+        return c;
+    }
+});
 
-                Component c = super.getTableCellRendererComponent(
-                        table, value, isSelected, hasFocus, row, column);
-
-                String estado = value != null ? value.toString() : "";
-
-                if (estado.contains("Activo")) {
-                    c.setForeground(new Color(46, 204, 113)); // verde
-                    c.setFont(c.getFont().deriveFont(Font.BOLD));
-                } else {
-                    c.setFont(c.getFont().deriveFont(Font.PLAIN));
-                }
-
-                ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
-                return c;
-            }
-        });
     }
 
     private void setupLayout() {
@@ -398,12 +404,10 @@ public class TrabajadorForm extends JFrame {
         btnEliminar.addActionListener(e -> eliminarTrabajador());
         btnCancelar.addActionListener(e -> cancelarOperacion());
         cboEstado.addActionListener(e -> {
-            boolean inactivo = cboEstado.getSelectedItem().toString().contains("Inactivo");
-
-            if (!inactivo) {
-                dcFechaFin.setDate(null);
-            }
-        });
+    
+    boolean inactivo = cboEstado.getSelectedItem().toString().contains("Inactivo");
+    dcFechaFin.setEnabled(inactivo);
+});
     }
 
     private void cargarTrabajadores() {
@@ -739,14 +743,15 @@ public class TrabajadorForm extends JFrame {
                 try {
                     String fechaFinStr = table.getValueAt(row, 6).toString();
 
-                    if (fechaFinStr != null && !fechaFinStr.trim().isEmpty()) {
+    if (fechaFinStr != null && !fechaFinStr.trim().isEmpty()) {
 
-                        LocalDate fechaFin = LocalDate.parse(
-                                fechaFinStr,
-                                DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                        );
+        LocalDate fechaFin = LocalDate.parse(
+                fechaFinStr,
+                DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        );
 
-                        long diasRestantes = java.time.temporal.ChronoUnit.DAYS
+
+                            long diasRestantes = java.time.temporal.ChronoUnit.DAYS
                                 .between(LocalDate.now(), fechaFin);
 
                         if (diasRestantes < 0) {
@@ -772,4 +777,6 @@ public class TrabajadorForm extends JFrame {
         }
     }
 
+    
+    
 }

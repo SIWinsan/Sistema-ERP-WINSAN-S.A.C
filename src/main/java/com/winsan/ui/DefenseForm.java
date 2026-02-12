@@ -304,7 +304,7 @@ public class DefenseForm extends JFrame {
             int id = (int) modelo.getValueAt(fila, 0);
             defenseSeleccionado = manager.buscarPorId(id);
             btnEditar.setEnabled(true);
-            btnEliminar.setEnabled(true);
+            btnEliminar.setEnabled(false);
         }
     }
 }

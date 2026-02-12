@@ -37,7 +37,12 @@ public class TrabajadorDAO {
             stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
             stmt.setString(6, trabajador.getEstado());
             stmt.setBigDecimal(7, trabajador.getSueldoBase());
-            stmt.setDate(8,Date.valueOf(trabajador.getFechaFin()));
+            if (trabajador.getFechaFin() != null) {
+    stmt.setDate(8, Date.valueOf(trabajador.getFechaFin()));
+} else {
+    stmt.setNull(8, java.sql.Types.DATE);
+}
+
             
             int affectedRows = stmt.executeUpdate();
             
@@ -193,7 +198,12 @@ public class TrabajadorDAO {
             stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
             stmt.setString(6, trabajador.getEstado());
             stmt.setBigDecimal(7, trabajador.getSueldoBase());
-            stmt.setDate(8,Date.valueOf(trabajador.getFechaFin()));
+            if (trabajador.getFechaFin() != null) {
+    stmt.setDate(8, Date.valueOf(trabajador.getFechaFin()));
+} else {
+    stmt.setNull(8, java.sql.Types.DATE);
+}
+
             stmt.setInt(9, trabajador.getIdTrabajador());
             
             return stmt.executeUpdate() > 0;
