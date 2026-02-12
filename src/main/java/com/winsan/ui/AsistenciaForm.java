@@ -9,6 +9,8 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -123,12 +125,12 @@ public class AsistenciaForm extends JFrame {
             }
 
             @Override
-            public Class<?> getColumnClass(int columnIndex) {
-                if (columnIndex == 5 || columnIndex == 6) {
-                    return Double.class;
-                }
-                return String.class;
-            }
+public Class<?> getColumnClass(int columnIndex) {
+    if (columnIndex == 5) {
+        return Double.class; // Horas trabajadas si quieres mantener decimal
+    }
+    return String.class;
+}
         };
 
         tablaAsistencias = new JTable(modeloTabla);
@@ -494,11 +496,25 @@ if (asistenciaExistente != null && "Pendiente".equals(asistenciaExistente.getLug
                 String horaSalida = asistencia.getHoraSalida() != null
                         ? asistencia.getHoraSalida().format(timeFormatter) : "No registrada";
 
-                String horasExtras = "";
-                if (asistencia.getHorasExtras25() != null && asistencia.getHorasExtras35() != null) {
-                    horasExtras = String.format("%.2f", asistencia.getTotalHorasExtras());
-                }
+String horasExtrasFormateado = "00:00";
 
+BigDecimal totalExtras = asistencia.getTotalHorasExtras();
+
+if (totalExtras != null && totalExtras.compareTo(BigDecimal.ZERO) > 0) {
+
+    long totalMinutos = totalExtras
+            .multiply(BigDecimal.valueOf(60))
+            .setScale(0, RoundingMode.HALF_UP)
+            .longValue();
+
+    long horas = totalMinutos / 60;
+    long minutos = totalMinutos % 60;
+
+    horasExtrasFormateado = String.format("%02d:%02d", horas, minutos);
+}
+                
+                
+                
                 String estado = asistencia.getHoraSalida() != null ? "✅ Completo" : "⏳ Pendiente";
 
                 Object[] fila = {
@@ -508,7 +524,7 @@ if (asistenciaExistente != null && "Pendiente".equals(asistenciaExistente.getLug
                     horaSalida,
                     asistencia.getLugarTrabajo(),
                     asistencia.getHorasTrabajadas() != null ? String.format("%.2f", asistencia.getHorasTrabajadas()) : "",
-                    horasExtras,
+                    horasExtrasFormateado,
                     estado
                 };
                 modeloTabla.addRow(fila);
@@ -636,3 +652,4 @@ if (asistenciaExistente != null && "Pendiente".equals(asistenciaExistente.getLug
     }
 
 }
+

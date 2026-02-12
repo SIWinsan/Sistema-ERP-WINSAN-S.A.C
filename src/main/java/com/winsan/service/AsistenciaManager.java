@@ -4,6 +4,7 @@ import com.winsan.dao.AsistenciaDAO;
 import com.winsan.dao.TrabajadorDAO;
 import com.winsan.model.Asistencia;
 import com.winsan.model.Trabajador;
+import com.winsan.util.Logger;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -106,14 +107,15 @@ public class AsistenciaManager {
         // Calcular total de minutos trabajados
         long minutosTotal = ChronoUnit.MINUTES.between(horaIngreso, horaSalida);
         
+        Logger.info("Minutos calculados: " + minutosTotal);
         // Restar hora de almuerzo si corresponde
         if (horaIngreso.isBefore(HORA_FIN_ALMUERZO) && horaSalida.isAfter(HORA_INICIO_ALMUERZO)) {
             minutosTotal -= 60; // Restar 1 hora de almuerzo
         }
-
+        
         // Convertir a horas decimales
         BigDecimal horasTotal = new BigDecimal(minutosTotal).divide(new BigDecimal("60"), 2, RoundingMode.HALF_UP);
-
+        Logger.info("Horas total: " + horasTotal);
         if (asistencia.isEsFeriadoDomingo()) {
             // En feriados y domingos, todas las horas se pagan al doble
             asistencia.setHorasTrabajadas(BigDecimal.ZERO);
@@ -285,5 +287,16 @@ public List<Asistencia> obtenerAsistenciasPorTrabajadorYRango(int idTrabajador, 
     public boolean eliminarAsistencia(int idAsistencia) {
         return asistenciaDAO.eliminar(idAsistencia);
     }
+    
+    public long calcularMinutosExtra(LocalTime ingreso, LocalTime salida) {
+    long minutosTotal = ChronoUnit.MINUTES.between(ingreso, salida);
+    minutosTotal -= 60; // almuerzo
+
+    long jornada = 8 * 60;
+    long minutosExtra = minutosTotal - jornada;
+
+    return Math.max(minutosExtra, 0);
+}
+    
 }
 

@@ -6,6 +6,8 @@ import com.winsan.model.Asistencia;
 import com.winsan.model.Trabajador;
 import com.winsan.service.AsistenciaManager;
 import java.awt.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -428,8 +430,8 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
                 a.getHoraIngreso().format(fmtHora),
                 a.getHoraSalida() != null ? a.getHoraSalida().format(fmtHora) : "⏳ PENDIENTE",
                 a.getLugarTrabajo(),
-                a.getHorasTrabajadas() != null ? String.format("%.2f hrs", a.getHorasTrabajadas()) : "N/A",
-                a.getTotalHorasExtras() != null ? String.format("%.2f hrs", a.getTotalHorasExtras()) : "0.00 hrs",
+                formatearHoras(a.getHorasTrabajadas()),
+                formatearHoras(a.getTotalHorasExtras()),
                 a.getHoraSalida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
             });
         }
@@ -448,6 +450,23 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         lblTotalRegistros.setText("0");
     }
 
+    private String formatearHoras(BigDecimal horasDecimal) {
+
+    if (horasDecimal == null || horasDecimal.compareTo(BigDecimal.ZERO) == 0) {
+        return "00:00";
+    }
+
+    long totalMinutos = horasDecimal
+            .multiply(BigDecimal.valueOf(60))
+            .setScale(0, RoundingMode.HALF_UP)
+            .longValue();
+
+    long horas = totalMinutos / 60;
+    long minutos = totalMinutos % 60;
+
+    return String.format("%02d:%02d", horas, minutos);
+}
+    
     // Clase interna para ComboItem
     private static class ComboItem {
         private int id;

@@ -114,6 +114,7 @@ public class Asistencia {
     public BigDecimal getHorasExtras35() {
         return horasExtras35;
     }
+    
 
     public void setHorasExtras35(BigDecimal horasExtras35) {
         this.horasExtras35 = horasExtras35;
