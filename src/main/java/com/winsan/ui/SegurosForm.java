@@ -17,6 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 import com.winsan.util.Logger;
 import javax.swing.table.DefaultTableCellRenderer;
+import com.toedter.calendar.JDateChooser;
+import java.util.Date;
+import java.time.ZoneId;
 
 
 /**
@@ -42,8 +45,8 @@ public class SegurosForm extends JFrame {
     private DefaultTableModel modeloSCTR;
     private JComboBox<Trabajador> cmbTrabajadorSCTR;
     private JComboBox<String> cmbTipoSCTR;
-    private JTextField txtFechaInicioSCTR;
-    private JTextField txtFechaFinSCTR;
+    private JDateChooser dateInicioSCTR;
+private JDateChooser dateFinSCTR;
     private JComboBox<String> cmbEstadoSCTR;
 
     // Componentes para Vida Ley
@@ -52,8 +55,8 @@ public class SegurosForm extends JFrame {
     private JTable tablaBeneficiarios;
     private DefaultTableModel modeloBeneficiarios;
     private JComboBox<Trabajador> cmbTrabajadorVidaLey;
-    private JTextField txtFechaInicioVidaLey;
-    private JTextField txtFechaFinVidaLey;
+    private JDateChooser dateInicioVidaLey;
+private JDateChooser dateFinVidaLey;
     private JComboBox<String> cmbEstadoVidaLey;
     private DefaultTableModel modeloBeneficiariosReales;
 private JTable tablaBeneficiariosReales;
@@ -205,23 +208,30 @@ tablaVidaLey.getSelectionModel().addListSelectionListener(e -> {
 
         // Inicializar componentes de formulario SCTR con estilo
         cmbTipoSCTR = createStyledComboBox(new String[]{"Salud", "Pensiones", "Doble"});
-        txtFechaInicioSCTR = createStyledTextField(10);
-        txtFechaFinSCTR = createStyledTextField(10);
+        dateInicioSCTR = createStyledDateChooser();
+dateFinSCTR = createStyledDateChooser();
+
         cmbEstadoSCTR = createStyledComboBox(new String[]{"Activo", "Vencido", "Cancelado"});
 
         // Inicializar componentes de formulario Vida Ley con estilo
-        txtFechaInicioVidaLey = createStyledTextField(10);
-        txtFechaFinVidaLey = createStyledTextField(10);
+        dateInicioVidaLey = createStyledDateChooser();
+dateFinVidaLey = createStyledDateChooser();
         cmbEstadoVidaLey = createStyledComboBox(new String[]{"Activo", "Vencido", "Cancelado"});
 
         // Establecer fechas por defecto
         String fechaHoy = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         String fechaAnio = LocalDate.now().plusYears(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
-        txtFechaInicioSCTR.setText(fechaHoy);
-        txtFechaFinSCTR.setText(fechaAnio);
-        txtFechaInicioVidaLey.setText(fechaHoy);
-        txtFechaFinVidaLey.setText(fechaAnio);
+       Date hoy = Date.from(LocalDate.now()
+        .atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+Date anio = Date.from(LocalDate.now().plusYears(1)
+        .atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+dateInicioSCTR.setDate(hoy);
+dateFinSCTR.setDate(anio);
+dateInicioVidaLey.setDate(hoy);
+dateFinVidaLey.setDate(anio);
     }
     
     private String mostrarDialogoEstado(String estadoActual) {
@@ -422,7 +432,19 @@ private void aplicarColorFila(Component c, long dias, boolean proximo) {
         ));
         return textField;
     }
+private JDateChooser createStyledDateChooser() {
+    JDateChooser dateChooser = new JDateChooser();
+    dateChooser.setDateFormatString("dd/MM/yyyy");
+    dateChooser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+    dateChooser.setBackground(Color.WHITE);
+    dateChooser.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(200, 200, 200)),
+            BorderFactory.createEmptyBorder(5, 5, 5, 5)
+    ));
+    return dateChooser;
+}
 
+    
     private JButton createPrimaryButton(String text) {
         JButton button = new JButton(text);
         button.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -556,9 +578,9 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         fila2.setBackground(COLOR_FONDO);
         fila2.add(createStyledLabel("Fecha Inicio:"));
-        fila2.add(txtFechaInicioSCTR);
+        fila2.add(dateInicioSCTR);
         fila2.add(createStyledLabel("Fecha Fin:"));
-        fila2.add(txtFechaFinSCTR);
+        fila2.add(dateFinSCTR);
         fila2.add(createStyledLabel("Estado:"));
         fila2.add(cmbEstadoSCTR);
 
@@ -611,9 +633,9 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
         formulario.add(createStyledLabel("Trabajador:"));
         formulario.add(cmbTrabajadorVidaLey);
         formulario.add(createStyledLabel("Fecha Inicio:"));
-        formulario.add(txtFechaInicioVidaLey);
+        formulario.add(dateInicioVidaLey);
         formulario.add(createStyledLabel("Fecha Fin:"));
-        formulario.add(txtFechaFinVidaLey);
+        formulario.add(dateFinVidaLey);
         formulario.add(createStyledLabel("Estado:"));
         formulario.add(cmbEstadoVidaLey);
 
@@ -781,8 +803,17 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
 
             int idTrabajador = trabajador.getIdTrabajador();
             String tipo = (String) cmbTipoSCTR.getSelectedItem();
-            LocalDate fechaInicio = parseFecha(txtFechaInicioSCTR.getText().trim());
-            LocalDate fechaFin = parseFecha(txtFechaFinSCTR.getText().trim());
+            if (dateInicioSCTR.getDate() == null || dateFinSCTR.getDate() == null) {
+    JOptionPane.showMessageDialog(this, "Seleccione ambas fechas");
+    return;
+}
+
+LocalDate fechaInicio = dateInicioSCTR.getDate()
+        .toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
+LocalDate fechaFin = dateFinSCTR.getDate()
+        .toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
             String estado = (String) cmbEstadoSCTR.getSelectedItem();
 
             int id = segurosManager.registrarSCTR(idTrabajador, tipo, fechaInicio, fechaFin, estado);
@@ -844,8 +875,17 @@ panelVidaLey.add(splitFinal, BorderLayout.CENTER);
                 return;
             }
 
-            LocalDate fechaInicio = parseFecha(txtFechaInicioVidaLey.getText().trim());
-            LocalDate fechaFin = parseFecha(txtFechaFinVidaLey.getText().trim());
+            if (dateInicioVidaLey.getDate() == null || dateFinVidaLey.getDate() == null) {
+    JOptionPane.showMessageDialog(this, "Seleccione ambas fechas");
+    return;
+}
+
+LocalDate fechaInicio = dateInicioVidaLey.getDate()
+        .toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
+LocalDate fechaFin = dateFinVidaLey.getDate()
+        .toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
             String estado = (String) cmbEstadoVidaLey.getSelectedItem();
 
             int idSeguro = segurosManager.registrarVidaLey(
@@ -1073,19 +1113,29 @@ private void actualizarTablaSCTR(List<SeguroSCTR> seguros) {
 
     private void limpiarFormularioSCTR() {
         cmbTrabajadorSCTR.setSelectedIndex(-1);
-        txtFechaInicioSCTR.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-        txtFechaFinSCTR.setText(LocalDate.now().plusYears(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        dateInicioSCTR.setDate(new Date());
+dateFinSCTR.setDate(Date.from(
+        LocalDate.now().plusYears(1)
+        .atStartOfDay(ZoneId.systemDefault()).toInstant()
+));
+
         cmbTipoSCTR.setSelectedIndex(0);
         cmbEstadoSCTR.setSelectedIndex(0);
     }
 
-    private void limpiarFormularioVidaLey() {
-        cmbTrabajadorVidaLey.setSelectedIndex(-1);
-        txtFechaInicioVidaLey.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-        txtFechaFinVidaLey.setText(LocalDate.now().plusYears(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-        cmbEstadoVidaLey.setSelectedIndex(0);
-        limpiarTablaBeneficiarios();
-    }
+   private void limpiarFormularioVidaLey() {
+    cmbTrabajadorVidaLey.setSelectedIndex(-1);
+
+    dateInicioVidaLey.setDate(new Date());
+    dateFinVidaLey.setDate(Date.from(
+            LocalDate.now().plusYears(1)
+                    .atStartOfDay(ZoneId.systemDefault()).toInstant()
+    ));
+
+    cmbEstadoVidaLey.setSelectedIndex(0);
+    limpiarTablaBeneficiarios();
+}
+
 }
 
 

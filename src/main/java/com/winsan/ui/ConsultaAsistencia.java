@@ -10,12 +10,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import com.toedter.calendar.JDateChooser;
+import java.util.Date;
+
 
 public class ConsultaAsistencia extends javax.swing.JFrame {
 
@@ -31,8 +33,8 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
 
     // Variables de componentes
     private JComboBox<ComboItem> cboTrabajador;
-    private JTextField txtFechaInicio;
-    private JTextField txtFechaFin;
+    private JDateChooser dateInicio;
+    private JDateChooser dateFin;
     private JComboBox<String> cboLugar;
     private JComboBox<String> cboEstado;
     private JButton btnBuscar;
@@ -100,17 +102,29 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         filterPanel.add(cboTrabajador, gbc);
 
         // Fila 2 - Fechas
-        gbc.gridx = 0; gbc.gridy = 1;
-        filterPanel.add(createStyledLabel("📅 Fecha Inicio:"), gbc);
-        gbc.gridx = 1;
-        txtFechaInicio = createStyledTextField("dd/MM/yyyy");
-        filterPanel.add(txtFechaInicio, gbc);
+       // Fila 2 - Fechas
+gbc.gridx = 0; 
+gbc.gridy = 1;
+gbc.weightx = 0;
+filterPanel.add(createStyledLabel("📅 Fecha Inicio:"), gbc);
 
-        gbc.gridx = 2;
-        filterPanel.add(createStyledLabel("📅 Fecha Fin:"), gbc);
-        gbc.gridx = 3; gbc.weightx = 1.0;
-        txtFechaFin = createStyledTextField("dd/MM/yyyy");
-        filterPanel.add(txtFechaFin, gbc);
+gbc.gridx = 1;
+gbc.weightx = 1.0;
+dateInicio = new JDateChooser();
+dateInicio.setDateFormatString("dd/MM/yyyy");
+dateInicio.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+filterPanel.add(dateInicio, gbc);
+
+gbc.gridx = 2;
+gbc.weightx = 0;
+filterPanel.add(createStyledLabel("📅 Fecha Fin:"), gbc);
+
+gbc.gridx = 3;
+gbc.weightx = 1.0;
+dateFin = new JDateChooser();
+dateFin.setDateFormatString("dd/MM/yyyy");
+dateFin.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+filterPanel.add(dateFin, gbc);
 
         // Fila 3 - Lugar y Estado
         gbc.gridx = 0; gbc.gridy = 2;
@@ -332,14 +346,22 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         }
     }
 
-    private void establecerFechasPorDefecto() {
-        // Últimos 30 días por defecto
-        LocalDate fechaFin = LocalDate.now();
-        LocalDate fechaInicio = fechaFin.minusDays(30);
+  private void establecerFechasPorDefecto() {
 
-        txtFechaInicio.setText(fechaInicio.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-        txtFechaFin.setText(fechaFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-    }
+    LocalDate fechaFinLocal = LocalDate.now();
+    LocalDate fechaInicioLocal = fechaFinLocal.minusDays(30);
+
+    Date fechaInicioDate = Date.from(
+            fechaInicioLocal.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+    );
+
+    Date fechaFinDate = Date.from(
+            fechaFinLocal.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+    );
+
+    dateInicio.setDate(fechaInicioDate);
+    dateFin.setDate(fechaFinDate);
+}
 
     private void cargarFiltros() {
         cboLugar.removeAllItems();
@@ -357,10 +379,21 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
     private void buscarAsistencias() {
         try {
             ComboItem trabajadorItem = (ComboItem) cboTrabajador.getSelectedItem();
-            LocalDate fechaInicio = LocalDate.parse(txtFechaInicio.getText(),
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            LocalDate fechaFin = LocalDate.parse(txtFechaFin.getText(),
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            if (dateInicio.getDate() == null || dateFin.getDate() == null) {
+    JOptionPane.showMessageDialog(this, "Seleccione ambas fechas.");
+    return;
+}
+
+LocalDate fechaInicio = dateInicio.getDate()
+        .toInstant()
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalDate();
+
+LocalDate fechaFin = dateFin.getDate()
+        .toInstant()
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalDate();
+
             
             String lugar = ((String) cboLugar.getSelectedItem()).replaceAll("[^a-zA-Z]", "");
             String estado = ((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", "");
@@ -380,8 +413,12 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
 
             mostrarEnTabla(asistencias);
 
-        } catch (DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this, "❌ Formato de fecha incorrecto. Use dd/MM/yyyy");
+      if (fechaFin.isBefore(fechaInicio)) {
+    JOptionPane.showMessageDialog(this,
+            "La fecha fin no puede ser menor que la fecha inicio.");
+    return;
+}
+
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "❌ Error en búsqueda: " + e.getMessage());
         }
