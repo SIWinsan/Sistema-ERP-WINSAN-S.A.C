@@ -25,11 +25,11 @@ public class MainFrame extends JFrame {
     private JLabel welcomeLabel;
     private boolean isDarkTheme = false;
 
-    private JButton[] quickButtons = new JButton[16];
+    private JButton[] quickButtons = new JButton[17];
     private String[] buttonLabels = {
         "Trabajadores", "Gestión EPP", "Asignación EPP", "Registro Asistencia", "Consulta Asistencia",
         "Cálculo Pagos", "Adelantos", "Préstamos", "Alimentación", "EMO",
-        "Seguros", "Reporte Inventario", "Reporte Asistencia", "Reporte Pagos","Procesos Legales", "Cambiar Tema"
+        "Seguros", "Reporte Inventario", "Reporte Asistencia", "Reporte Pagos","Procesos Legales","Cotizaciones", "Cambiar Tema"
     };
 
     private final Color[] buttonColorsLight = new Color[]{
@@ -158,7 +158,7 @@ desktopPane.setBackground(backgroundLight);
         gbc.weighty = 1.0;
 
         int btnIndex = 0;
-        for (int row = 0; row < 3; row++) {
+        for (int row = 0; row < 4; row++) {
             for (int col = 0; col < 5; col++) {
                 if (btnIndex >= quickButtons.length) {
                     break;
@@ -211,7 +211,7 @@ desktopPane.setBackground(backgroundLight);
         btnEvaluacionProveedorForm.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnEvaluacionProveedorForm.setPreferredSize(new Dimension(400, 100));
 
-        gbc.gridy = 3;
+        gbc.gridy = 4;
         gbc.gridwidth = 1;
         gbc.weightx = 0.0;
         gbc.fill = GridBagConstraints.NONE;
@@ -297,7 +297,10 @@ desktopPane.setBackground(backgroundLight);
         alimentacionMenu.add(registroAlimentacionItem);
 
         JMenu saludMenu = new JMenu("Salud y Seguridad");
-        
+        JMenuItem cotizacionesItem = new JMenuItem("Cotizaciones");
+cotizacionesItem.addActionListener(e -> abrirCotizaciones());
+saludMenu.add(cotizacionesItem);
+
         saludMenu.setMnemonic('U');
         JMenuItem emoItem = new JMenuItem("Exámenes Médicos (EMO)");
         emoItem.addActionListener(e -> abrirEMO());
@@ -457,9 +460,13 @@ saludMenu.add(procesosLegalesItem);
        case 14:
     abrirDefense();
     break;
-case 15:
+       case 15:
+           abrirCotizaciones();
+           break;
+case 16:
     cambiarTema();
     break;
+    
             default:
                 break;
         }
@@ -610,5 +617,15 @@ case 15:
         defenseForm.setVisible(true);
     });
 }
+    
+    private void abrirCotizaciones() {
+    SwingUtilities.invokeLater(() -> {
+        CotizacionesForm cotizacionesForm = new CotizacionesForm();
+        cotizacionesForm.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        cotizacionesForm.setLocationRelativeTo(this);
+        cotizacionesForm.setVisible(true);
+    });
+}
+
 }
     

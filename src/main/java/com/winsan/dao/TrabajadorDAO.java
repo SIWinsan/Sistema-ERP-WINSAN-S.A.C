@@ -157,6 +157,28 @@ public class TrabajadorDAO {
         }
         return trabajadores;
     }
+    
+    
+      public List<Trabajador> obtenerPorCargoInge() {
+        List<Trabajador> trabajadores = new ArrayList<>();
+        String sql = "SELECT * FROM Trabajador WHERE cargo = ? ORDER BY apellidos, nombres";
+        
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            stmt.setString(1, "Ingeniero");
+            
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    trabajadores.add(mapearResultSet(rs));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al obtener trabajadores por cargo: " + e.getMessage());
+        }
+        return trabajadores;
+    }
+    
 
     /**
      * Obtiene trabajadores activos.
