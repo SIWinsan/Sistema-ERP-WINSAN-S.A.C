@@ -115,6 +115,36 @@ public class CotizacionesDAO {
         }
     }
 
+    public boolean marcarComoPagado(int id) throws SQLException {
+
+    String sql = "UPDATE numero_pedido_servicio SET estado = 'PAGADO' WHERE id = ?";
+
+    try (Connection conn = dbConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setInt(1, id);
+
+        return stmt.executeUpdate() > 0;
+    }
+}
+
+    
+    public boolean eliminar(int idCotizacion) throws SQLException{
+       String sql = "DELETE FROM cotizaciones WHERE id_cotizacion = ?";
+       
+       try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            
+            stmt.setInt(1, idCotizacion);
+            
+            
+            
+            return stmt.executeUpdate() > 0;
+       }catch(SQLException ex){
+           Logger.error("[DAO] Error al eliminar en la base de datos: " + ex.getMessage());
+       }
+       return false;
+    }
     // ================= MAPEO =================
     private Cotizaciones mapear(ResultSet rs) throws SQLException {
 

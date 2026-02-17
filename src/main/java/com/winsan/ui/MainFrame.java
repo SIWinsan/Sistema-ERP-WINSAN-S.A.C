@@ -25,11 +25,12 @@ public class MainFrame extends JFrame {
     private JLabel welcomeLabel;
     private boolean isDarkTheme = false;
 
-    private JButton[] quickButtons = new JButton[17];
+    private JButton[] quickButtons = new JButton[19];
     private String[] buttonLabels = {
         "Trabajadores", "Gestión EPP", "Asignación EPP", "Registro Asistencia", "Consulta Asistencia",
         "Cálculo Pagos", "Adelantos", "Préstamos", "Alimentación", "EMO",
-        "Seguros", "Reporte Inventario", "Reporte Asistencia", "Reporte Pagos","Procesos Legales","Cotizaciones", "Cambiar Tema"
+        "Seguros", "Reporte Inventario", "Reporte Asistencia", "Reporte Pagos",
+        "Procesos Legales", "Cotizaciones", "Gestión Proveedores", "Evaluación Proveedores", "Cambiar Tema"
     };
 
     private final Color[] buttonColorsLight = new Color[]{
@@ -38,7 +39,9 @@ public class MainFrame extends JFrame {
         new Color(255, 204, 204), new Color(204, 255, 229), new Color(204, 229, 255),
         new Color(255, 255, 204), new Color(204, 255, 255), new Color(255, 204, 229),
         new Color(229, 204, 255), new Color(204, 255, 204), new Color(255, 229, 204),
-        new Color(255, 229, 204), new Color(220, 200, 255)
+        new Color(255, 229, 204), new Color(220, 200, 255),
+        new Color(200, 255, 200),
+        new Color(255, 210, 150)
     };
 
     private final Color[] buttonColorsDark = new Color[]{
@@ -81,28 +84,28 @@ public class MainFrame extends JFrame {
         setTitle("Sistema de Gestión WINSAN S.A.C.");
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
-       addWindowListener(new java.awt.event.WindowAdapter() {
-    @Override
-    public void windowClosing(java.awt.event.WindowEvent e) {
-        System.out.println("El usuario presionó la X para cerrar.");
-        int confirm = JOptionPane.showConfirmDialog(
-                MainFrame.this,
-                "¿Está seguro de que desea salir?",
-                "Confirmar salida",
-                JOptionPane.YES_NO_OPTION);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                System.out.println("El usuario presionó la X para cerrar.");
+                int confirm = JOptionPane.showConfirmDialog(
+                        MainFrame.this,
+                        "¿Está seguro de que desea salir?",
+                        "Confirmar salida",
+                        JOptionPane.YES_NO_OPTION);
 
-        if (confirm == JOptionPane.YES_OPTION) {
-             BackupDaoGenerator bdg = new BackupDaoGenerator();
-            bdg.generarBackup();
-            System.exit(0);
-           
-        }
-    }
-});
+                if (confirm == JOptionPane.YES_OPTION) {
+                    BackupDaoGenerator bdg = new BackupDaoGenerator();
+                    bdg.generarBackup();
+                    System.exit(0);
 
-desktopPane = new JDesktopPane();
-desktopPane.setBackground(backgroundLight);
-        
+                }
+            }
+        });
+
+        desktopPane = new JDesktopPane();
+        desktopPane.setBackground(backgroundLight);
+
         setExtendedState(JFrame.MAXIMIZED_BOTH);
         setLocationRelativeTo(null);
 
@@ -137,112 +140,87 @@ desktopPane.setBackground(backgroundLight);
         welcomeLabel.setBorder(new EmptyBorder(20, 10, 20, 10));
     }
 
-    private void setupLayout() {
-        setLayout(new BorderLayout());
-        JPanel topPanel = new JPanel(new BorderLayout());
-        topPanel.add(welcomeLabel, BorderLayout.NORTH);
-        topPanel.add(createToolBarContainer(), BorderLayout.CENTER);
-        add(topPanel, BorderLayout.NORTH);
-        add(desktopPane, BorderLayout.CENTER);
-    }
+  private void setupLayout() {
+    setLayout(new BorderLayout());
 
-    private JPanel createToolBarContainer() {
-        toolBarPanel = new JPanel(new GridBagLayout());
-        toolBarPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
-        toolBarPanel.setBackground(toolBarBackgroundLight);
+    JPanel mainPanel = new JPanel(new BorderLayout());
+    mainPanel.setBackground(backgroundLight);
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(15, 15, 15, 15);
-        gbc.fill = GridBagConstraints.BOTH;
-        gbc.weightx = 1.0;
-        gbc.weighty = 1.0;
+    JPanel topPanel = new JPanel(new BorderLayout());
+    topPanel.add(welcomeLabel, BorderLayout.NORTH);
+    topPanel.add(createToolBarContainer(), BorderLayout.CENTER);
 
-        int btnIndex = 0;
-        for (int row = 0; row < 4; row++) {
-            for (int col = 0; col < 5; col++) {
-                if (btnIndex >= quickButtons.length) {
-                    break;
+    mainPanel.add(topPanel, BorderLayout.NORTH);
+    mainPanel.add(desktopPane, BorderLayout.CENTER);
+
+    add(mainPanel, BorderLayout.CENTER);
+}
+
+
+  private JPanel createToolBarContainer() {
+
+    toolBarPanel = new JPanel(new GridBagLayout());
+    toolBarPanel.setBorder(new EmptyBorder(20, 20, 20, 20));
+    toolBarPanel.setBackground(toolBarBackgroundLight);
+
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(15, 15, 15, 15);
+    gbc.weightx = 1.0;
+    gbc.weighty = 0.0;
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    gbc.anchor = GridBagConstraints.NORTH;
+
+    int btnIndex = 0;
+    for (int row = 0; row < 4; row++) {
+        for (int col = 0; col < 5; col++) {
+
+            if (btnIndex >= quickButtons.length) break;
+
+            JButton btn = new JButton(buttonLabels[btnIndex]);
+            btn.setFocusPainted(false);
+            btn.setFont(new Font("Segoe UI", Font.BOLD, 22));
+            btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            btn.setBackground(buttonColorsLight[btnIndex]);
+            btn.setForeground(buttonForegroundLight);
+            btn.setBorder(new LineBorder(buttonColorsLight[btnIndex].darker(), 3));
+            btn.setPreferredSize(new Dimension(350, 180));
+
+            final int index = btnIndex;
+            btn.addActionListener(e -> {
+                try {
+                    handleQuickButtonAction(index);
+                } catch (SQLException ex) {
+                    Logger.getLogger(MainFrame.class.getName()).log(Level.SEVERE, null, ex);
                 }
+            });
 
-                JButton btn = new JButton(buttonLabels[btnIndex]);
-                btn.setFocusPainted(false);
-                btn.setFont(new Font("Segoe UI", Font.BOLD, 24));
-                btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                btn.setToolTipText(buttonLabels[btnIndex]);
-                btn.setBackground(buttonColorsLight[btnIndex]);
-                btn.setForeground(buttonForegroundLight);
-                btn.setBorder(new LineBorder(buttonColorsLight[btnIndex].darker(), 3));
-                btn.setPreferredSize(new Dimension(260, 140));
+            quickButtons[btnIndex] = btn;
 
-                final int index = btnIndex;
-                btn.addActionListener(e -> {
-                    try {
-                        handleQuickButtonAction(index);
-                    } catch (SQLException ex) {
-                        Logger.getLogger(MainFrame.class.getName()).log(Level.SEVERE, null, ex);
-                    }
-                });
+            gbc.gridx = col;
+            gbc.gridy = row;
+            toolBarPanel.add(btn, gbc);
 
-                quickButtons[btnIndex] = btn;
-
-                gbc.gridx = col;
-                gbc.gridy = row;
-                gbc.gridwidth = 1;
-                gbc.anchor = GridBagConstraints.CENTER;
-                toolBarPanel.add(btn, gbc);
-
-                btnIndex++;
-            }
+            btnIndex++;
         }
-
-        btnProveedorForm = new JButton("Gestión de Proveedores");
-        btnProveedorForm.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        btnProveedorForm.setBackground(new Color(41, 128, 185));
-        btnProveedorForm.setForeground(Color.WHITE);
-        btnProveedorForm.setFocusPainted(false);
-        btnProveedorForm.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnProveedorForm.setPreferredSize(new Dimension(400, 100));
-
-        btnEvaluacionProveedorForm = new JButton("Evaluación de Proveedores");
-        btnEvaluacionProveedorForm.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        btnEvaluacionProveedorForm.setBackground(new Color(46, 204, 113));
-        btnEvaluacionProveedorForm.setForeground(Color.WHITE);
-        btnEvaluacionProveedorForm.setFocusPainted(false);
-        btnEvaluacionProveedorForm.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnEvaluacionProveedorForm.setPreferredSize(new Dimension(400, 100));
-
-        gbc.gridy = 4;
-        gbc.gridwidth = 1;
-        gbc.weightx = 0.0;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.anchor = GridBagConstraints.CENTER;
-
-        gbc.gridx = 1;
-        toolBarPanel.add(btnProveedorForm, gbc);
-
-        gbc.gridx = 3;
-        toolBarPanel.add(btnEvaluacionProveedorForm, gbc);
-
-        JPanel emptyLeft = new JPanel();
-        emptyLeft.setOpaque(false);
-        gbc.gridx = 0;
-        gbc.weightx = 1.0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        toolBarPanel.add(emptyLeft, gbc);
-
-        JPanel emptyRight = new JPanel();
-        emptyRight.setOpaque(false);
-        gbc.gridx = 4;
-        toolBarPanel.add(emptyRight, gbc);
-
-        agregarListenersBotonesExtras();
-
-        toolBarContainer = new JPanel(new BorderLayout());
-        toolBarContainer.setOpaque(false);
-        toolBarContainer.add(toolBarPanel, BorderLayout.CENTER);
-
-        return toolBarContainer;
     }
+
+    // 🔥 ESTA ES LA CLAVE PARA QUE TODO SE VAYA ARRIBA
+    gbc.gridx = 0;
+    gbc.gridy = 5;
+    gbc.gridwidth = 5;
+    gbc.weighty = 1.0;
+    toolBarPanel.add(Box.createVerticalGlue(), gbc);
+
+    // 👉 Ahora sí creamos el contenedor
+    toolBarContainer = new JPanel(new BorderLayout());
+    toolBarContainer.setOpaque(false);
+
+    // 👉 Y lo pegamos arriba
+    toolBarContainer.add(toolBarPanel, BorderLayout.NORTH);
+
+    return toolBarContainer;
+}
+
 
     private void setupMenuBar() {
         menuBar = new JMenuBar();
@@ -298,16 +276,16 @@ desktopPane.setBackground(backgroundLight);
 
         JMenu saludMenu = new JMenu("Salud y Seguridad");
         JMenuItem cotizacionesItem = new JMenuItem("Cotizaciones");
-cotizacionesItem.addActionListener(e -> abrirCotizaciones());
-saludMenu.add(cotizacionesItem);
+        cotizacionesItem.addActionListener(e -> abrirCotizaciones());
+        saludMenu.add(cotizacionesItem);
 
         saludMenu.setMnemonic('U');
         JMenuItem emoItem = new JMenuItem("Exámenes Médicos (EMO)");
         emoItem.addActionListener(e -> abrirEMO());
         saludMenu.add(emoItem);
         JMenuItem procesosLegalesItem = new JMenuItem("Procesos Legales");
-procesosLegalesItem.addActionListener(e -> abrirDefense());
-saludMenu.add(procesosLegalesItem);
+        procesosLegalesItem.addActionListener(e -> abrirDefense());
+        saludMenu.add(procesosLegalesItem);
         JMenuItem segurosItem = new JMenuItem("Seguros");
         segurosItem.addActionListener(e -> {
             try {
@@ -457,16 +435,21 @@ saludMenu.add(procesosLegalesItem);
             case 13:
                 abrirReportePagos();
                 break;
-       case 14:
-    abrirDefense();
-    break;
-       case 15:
-           abrirCotizaciones();
-           break;
-case 16:
-    cambiarTema();
-    break;
-    
+            case 14:
+                abrirDefense();
+                break;
+            case 15:
+                abrirCotizaciones();
+                break;
+            case 16:
+                abrirProveedorForm();
+                break;
+            case 17:
+                abrirEvaluacionProveedorForm();
+                break;
+            case 18:
+                cambiarTema();
+                break;
             default:
                 break;
         }
@@ -608,24 +591,23 @@ case 16:
             frame.setVisible(true);
         });
     }
-    
+
     private void abrirDefense() {
-    SwingUtilities.invokeLater(() -> {
-        DefenseForm defenseForm = new DefenseForm();
-        defenseForm.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        defenseForm.setLocationRelativeTo(this);
-        defenseForm.setVisible(true);
-    });
-}
-    
+        SwingUtilities.invokeLater(() -> {
+            DefenseForm defenseForm = new DefenseForm();
+            defenseForm.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            defenseForm.setLocationRelativeTo(this);
+            defenseForm.setVisible(true);
+        });
+    }
+
     private void abrirCotizaciones() {
-    SwingUtilities.invokeLater(() -> {
-        CotizacionesForm cotizacionesForm = new CotizacionesForm();
-        cotizacionesForm.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        cotizacionesForm.setLocationRelativeTo(this);
-        cotizacionesForm.setVisible(true);
-    });
-}
+        SwingUtilities.invokeLater(() -> {
+            CotizacionesForm cotizacionesForm = new CotizacionesForm();
+            cotizacionesForm.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            cotizacionesForm.setLocationRelativeTo(this);
+            cotizacionesForm.setVisible(true);
+        });
+    }
 
 }
-    

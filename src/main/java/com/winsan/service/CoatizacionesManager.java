@@ -2,6 +2,7 @@ package com.winsan.service;
 
 import com.winsan.dao.CotizacionesDAO;
 import com.winsan.model.Cotizaciones;
+import java.sql.SQLException;
 
 import java.util.List;
 
@@ -28,4 +29,7 @@ public class CoatizacionesManager {
     public void actualizar(Cotizaciones c) throws Exception {
         dao.actualizar(c);
     }
+    public boolean eliminar(int id) throws SQLException{
+         return dao.eliminar(id);
+     }
 }
