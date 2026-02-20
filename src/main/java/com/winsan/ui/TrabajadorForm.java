@@ -50,7 +50,7 @@ public class TrabajadorForm extends JFrame {
 
     private Trabajador trabajadorSeleccionado;
     private boolean modoEdicion = false;
-
+private JTextField txtDevicePersonId; // 🔥 Nuevo campo para ID del sensor
     public TrabajadorForm() {
         super("👥 Gestión de Trabajadores");
         this.trabajadorDAO = new TrabajadorDAO();
@@ -80,6 +80,8 @@ public class TrabajadorForm extends JFrame {
 
     private void initializeComponents() {
         // Campos del formulario
+        txtDevicePersonId = createStyledTextField("ID del dispositivo (Sensor)");
+txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trabajador");
         txtDni = createStyledTextField("Número de DNI (8 dígitos)");
         txtNombres = createStyledTextField("Nombres del trabajador");
         txtApellidos = createStyledTextField("Apellidos del trabajador");
@@ -109,7 +111,7 @@ public class TrabajadorForm extends JFrame {
         btnCancelar = createSecondaryButton("❌ Cancelar", "Cancelar operación");
 
         // Tabla
-        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Fecha fin de Contrato", "Estado", "Sueldo Base"};
+        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Fecha fin de Contrato", "Estado", "Sueldo Base","Id Device (Sensor)"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -346,7 +348,14 @@ table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer
         gbc.gridx = 1;
         gbc.weightx = 1.0;
         panelFormulario.add(dcFechaFin, gbc);
-
+        // Fila 5 (nuevo campo)
+gbc.gridx = 2;
+gbc.gridy = 4;
+gbc.weightx = 0;
+panelFormulario.add(createStyledLabel("🔢 ID Device:"), gbc);
+gbc.gridx = 3;
+gbc.weightx = 1.0;
+panelFormulario.add(txtDevicePersonId, gbc);
         // Panel de botones
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         panelBotones.setOpaque(false);
@@ -422,16 +431,17 @@ table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer
                     : "";
 
             Object[] fila = {
-                trabajador.getIdTrabajador(),
-                trabajador.getDni(),
-                trabajador.getNombres(),
-                trabajador.getApellidos(),
-                trabajador.getCargo(),
-                trabajador.getFechaContratacion().format(formatter),
-                fechaFin,
-                trabajador.getEstado(),
-                "S/ " + trabajador.getSueldoBase()
-            };
+    trabajador.getIdTrabajador(),
+    trabajador.getDni(),
+    trabajador.getNombres(),
+    trabajador.getApellidos(),
+    trabajador.getCargo(),
+    trabajador.getFechaContratacion().format(formatter),
+    fechaFin,
+    trabajador.getEstado(),
+    "S/ " + trabajador.getSueldoBase(),
+    trabajador.getDevicePersonId() != null ? trabajador.getDevicePersonId() : ""
+};
 
             modeloTabla.addRow(fila);
         }
@@ -471,6 +481,12 @@ table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer
         } else {
             dcFechaContratacion.setDate(null);
         }
+        
+        if (trabajador.getDevicePersonId() != null) {
+    txtDevicePersonId.setText(trabajador.getDevicePersonId().toString());
+} else {
+    txtDevicePersonId.setText("");
+}
 
         if (trabajador.getFechaFin() != null) {
             dcFechaFin.setDate(
@@ -499,6 +515,7 @@ table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer
         txtApellidos.setEnabled(habilitar);
         cboCargo.setEnabled(habilitar);
         dcFechaContratacion.setEnabled(habilitar);
+        txtDevicePersonId.setEnabled(habilitar);
 
         cboEstado.setEnabled(habilitar);
         txtSueldoBase.setEnabled(habilitar);
@@ -581,7 +598,18 @@ table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer
                 int id = trabajadorDAO.insertar(trabajador);
                 exito = id != -1;
             }
-
+           String deviceIdText = txtDevicePersonId.getText().trim();
+if (!deviceIdText.isEmpty()) {
+    try {
+        trabajador.setDevicePersonId(Integer.valueOf(deviceIdText));
+    } catch (NumberFormatException e) {
+        JOptionPane.showMessageDialog(this, "❌ El ID del dispositivo debe ser un número válido.");
+        txtDevicePersonId.requestFocus();
+        return;
+    }
+} else {
+    trabajador.setDevicePersonId(null);
+}
             if (exito) {
                 JOptionPane.showMessageDialog(this,
                         modoEdicion ? "✅ Trabajador actualizado correctamente." : "✅ Trabajador guardado correctamente.");

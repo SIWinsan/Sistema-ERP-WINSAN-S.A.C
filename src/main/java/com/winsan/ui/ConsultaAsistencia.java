@@ -50,6 +50,146 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         setMinimumSize(new Dimension(800, 600)); // Tamaño mínimo para buena usabilidad
         setLocationRelativeTo(null); // Centrar en pantalla
     }
+private void mostrarDetalleLabor(int fila) {
+    DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
+
+    // Obtener datos de la fila
+    String fechaStr = (String) model.getValueAt(fila, 0);
+    String trabajadorStr = (String) model.getValueAt(fila, 1);
+    String ingresoStr = (String) model.getValueAt(fila, 2);
+    String salidaStr = (String) model.getValueAt(fila, 3);
+    String lugarStr = (String) model.getValueAt(fila, 4);
+    String horasTrabStr = (String) model.getValueAt(fila, 5);
+    String horasExtraStr = (String) model.getValueAt(fila, 6);
+    String estadoStr = (String) model.getValueAt(fila, 7);
+
+    int idTrabajador = buscarIdPorNombre(trabajadorStr);
+
+    Asistencia asistencia = asistenciaManager.obtenerAsistenciasPorTrabajadorYRango(
+            idTrabajador,
+            LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+            LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    ).get(0);
+
+    JPanel panel = new JPanel(new GridBagLayout());
+    panel.setBackground(LIGHT_BG);
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(8, 8, 8, 8);
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    gbc.anchor = GridBagConstraints.NORTHWEST;
+
+    int row = 0;
+
+    // -------------------- Campos solo lectura (excepto Lugar) --------------------
+    String[][] campos = {
+        {"📅 Fecha:", fechaStr},
+        {"👤 Trabajador:", trabajadorStr},
+        {"⏰ Hora Ingreso:", ingresoStr},
+        {"⏰ Hora Salida:", salidaStr},
+        {"🕒 Horas Trabajadas:", horasTrabStr},
+        {"🕒 Horas Extras:", horasExtraStr},
+        {"📋 Estado:", estadoStr}
+    };
+
+    JTextField[] txtCampos = new JTextField[campos.length];
+
+    for (int i = 0; i < campos.length; i++) {
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(createStyledLabel(campos[i][0]), gbc);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        JTextField txt = new JTextField(campos[i][1]);
+        txt.setEditable(false); // Solo lectura por defecto
+        txtCampos[i] = txt;
+        panel.add(txt, gbc);
+        row++;
+    }
+
+    // -------------------- Lugar de Trabajo editable con ComboBox --------------------
+    gbc.gridx = 0; gbc.gridy = row;
+    panel.add(createStyledLabel("🏢 Lugar de Trabajo:"), gbc);
+    gbc.gridx = 1;
+    gbc.weightx = 1.0;
+    JComboBox<String> cboLugarTrabajo = new JComboBox<>(new String[]{"🔧 Taller", "🍺 Backus", "👨‍💼 Oficina"});
+    cboLugarTrabajo.setSelectedItem(lugarStr);
+    panel.add(cboLugarTrabajo, gbc);
+    row++;
+
+    // -------------------- Detalle Labor editable --------------------
+    gbc.gridx = 0; gbc.gridy = row;
+    gbc.gridwidth = 2;
+    panel.add(createStyledLabel("✏️ Detalle Labor:"), gbc);
+    row++;
+
+    gbc.gridx = 0; gbc.gridy = row;
+    gbc.gridwidth = 2;
+    gbc.fill = GridBagConstraints.BOTH;
+    gbc.weighty = 1.0; // Más espacio vertical
+    JTextArea txtDetalleLabor = new JTextArea(asistencia.getDetalleLabor(), 15, 50);
+    txtDetalleLabor.setLineWrap(true);
+    txtDetalleLabor.setWrapStyleWord(true);
+    JScrollPane scrollDetalle = new JScrollPane(txtDetalleLabor);
+    scrollDetalle.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+    panel.add(scrollDetalle, gbc);
+
+    // -------------------- Botones --------------------
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    buttonPanel.setBackground(LIGHT_BG);
+
+    JButton btnGuardar = createPrimaryButton("💾 Guardar", "Guardar cambios en detalle y lugar");
+    JButton btnEditarMas = createSecondaryButton("✏️ Editar Más", "Habilita edición de todos los campos");
+
+    buttonPanel.add(btnEditarMas);
+    buttonPanel.add(btnGuardar);
+
+    // -------------------- Crear diálogo --------------------
+    JDialog dialog = new JDialog(this, "Detalle de Labor", true);
+    dialog.setSize(800, 600);
+    dialog.setLocationRelativeTo(this);
+    dialog.setLayout(new BorderLayout());
+    dialog.add(panel, BorderLayout.CENTER);
+    dialog.add(buttonPanel, BorderLayout.SOUTH);
+
+    // -------------------- Acciones botones --------------------
+    btnGuardar.addActionListener(e -> {
+        asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
+        asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
+        if (asistenciaManager.actualizarAsistencia(asistencia)) {
+            JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
+            buscarAsistencias();
+            dialog.dispose();
+        } else {
+            JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
+        }
+    });
+
+    btnEditarMas.addActionListener(e -> {
+        int confirmar = JOptionPane.showConfirmDialog(dialog,
+                "¿Desea habilitar la edición de todos los campos?",
+                "Confirmar edición",
+                JOptionPane.YES_NO_OPTION);
+
+        if (confirmar == JOptionPane.YES_OPTION) {
+            for (JTextField txt : txtCampos) {
+                txt.setEditable(true);
+            }
+            JOptionPane.showMessageDialog(dialog,
+                    "Ahora puede editar todos los campos. Recuerde guardar los cambios al salir.");
+        }
+    });
+
+    dialog.setVisible(true);
+}
+// ------------------- MÉTODO AUXILIAR -------------------
+private int buscarIdPorNombre(String nombreCompleto) {
+    List<Trabajador> trabajadores = trabajadorDAO.obtenerTodos();
+    for (Trabajador t : trabajadores) {
+        String full = t.getNombres() + " " + t.getApellidos();
+        if (full.equals(nombreCompleto)) {
+            return t.getIdTrabajador();
+        }
+    }
+    return 0;
+}
 
     private void initComponentsCustom() {
         asistenciaManager = new AsistenciaManager();
@@ -324,10 +464,23 @@ filterPanel.add(dateFin, gbc);
         });
     }
 
-    private void setupEventListeners() {
-        btnBuscar.addActionListener(e -> buscarAsistencias());
-        btnLimpiar.addActionListener(e -> limpiarFiltros());
-    }
+   private void setupEventListeners() {
+    btnBuscar.addActionListener(e -> buscarAsistencias());
+    btnLimpiar.addActionListener(e -> limpiarFiltros());
+
+    // Agregar doble click para detalle de labor
+    tablaAsistencias.addMouseListener(new java.awt.event.MouseAdapter() {
+        @Override
+        public void mouseClicked(java.awt.event.MouseEvent evt) {
+            if (evt.getClickCount() == 2) {
+                int fila = tablaAsistencias.getSelectedRow();
+                if (fila != -1) {
+                    mostrarDetalleLabor(fila);
+                }
+            }
+        }
+    });
+}
 
     private void cargarTrabajadores() {
         cboTrabajador.removeAllItems();

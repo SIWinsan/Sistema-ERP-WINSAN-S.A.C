@@ -2,6 +2,7 @@ package com.winsan.dao;
 
 import com.winsan.model.Asistencia;
 import com.winsan.util.DatabaseConnection;
+import com.winsan.util.Logger;
 
 import java.sql.*;
 import java.time.LocalDate;
@@ -295,6 +296,25 @@ public class AsistenciaDAO {
             System.err.println("Error al actualizar asistencia: " + e.getMessage());
             return false;
         }
+    }
+    
+    
+    public boolean actualizarDetalleLabor(Asistencia asistencia,String detalle) throws SQLException{
+        String sql = "UPDATE asistencia SET detalle_labor = ? WHERE id_asistencia = ?";
+        
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            
+            stmt.setString(1, detalle);
+            stmt.setInt(2, asistencia.getIdAsistencia());
+            
+            return stmt.executeUpdate() > 0;
+        }catch(SQLException ex){
+         
+            Logger.error("[DAO] Error al actualizar el detalle labor en la base de datos: " + ex.getMessage());
+            throw ex;
+        }
+
     }
 
     /**

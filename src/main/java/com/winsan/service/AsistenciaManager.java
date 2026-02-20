@@ -8,6 +8,7 @@ import com.winsan.util.Logger;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -279,6 +280,16 @@ public List<Asistencia> obtenerAsistenciasPorTrabajadorYRango(int idTrabajador, 
         return asistenciaDAO.actualizar(asistencia);
     }
 
+    
+    public boolean  actualizarDetalle(Asistencia asistencia, String detalle) throws SQLException{
+        if(asistencia == null || asistencia.getIdAsistencia() == 0 || detalle == null || detalle.isBlank()){
+              Logger.error("[MANAGER] Error al ingresar al editar el detalle de asistencia: " + asistencia + "\n" + detalle);
+            throw new IllegalArgumentException("Asistencia Invalida o detalle inválido");
+          
+            
+        }
+        return asistenciaDAO.actualizarDetalleLabor(asistencia,detalle);
+    }
     /**
      * Elimina una asistencia.
      * @param idAsistencia ID de la asistencia a eliminar
