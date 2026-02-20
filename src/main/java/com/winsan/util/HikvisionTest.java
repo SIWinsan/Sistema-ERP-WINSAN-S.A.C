@@ -19,7 +19,7 @@ public class HikvisionTest {
 
     public static void main(String[] args) throws Exception {
 
-        String ip = "192.168.1.2";
+        String ip = "192.168.1.15";
         String user = "admin";
         String pass = "winsan2025";
 

@@ -6,9 +6,9 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * Clase modelo que representa a un trabajador de la empresa.
- * Contiene toda la información personal y laboral del empleado.
  */
 public class Trabajador {
+
     private int idTrabajador;
     private String dni;
     private String nombres;
@@ -17,14 +17,22 @@ public class Trabajador {
     private LocalDate fechaContratacion;
     private String estado;
     private BigDecimal sueldoBase;
-    private LocalDate FechaFin;
+    private LocalDate fechaFin;
 
-    // Constructor por defecto
+    // 🔥 NUEVO CAMPO (ID DEL SENSOR)
+    private Integer devicePersonId;
+
+    // ==========================
+    // CONSTRUCTORES
+    // ==========================
+
     public Trabajador() {}
 
-    // Constructor con parámetros
+    public Trabajador(String dni, String nombres, String apellidos,
+                      String cargo, LocalDate fechaContratacion,
+                      String estado, BigDecimal sueldoBase,
+                      LocalDate fechaFin, Integer devicePersonId) {
 
-    public Trabajador(String dni, String nombres, String apellidos, String cargo, LocalDate fechaContratacion, String estado, BigDecimal sueldoBase, LocalDate FechaFin) {
         this.dni = dni;
         this.nombres = nombres;
         this.apellidos = apellidos;
@@ -32,11 +40,14 @@ public class Trabajador {
         this.fechaContratacion = fechaContratacion;
         this.estado = estado;
         this.sueldoBase = sueldoBase;
-        this.FechaFin = FechaFin;
+        this.fechaFin = fechaFin;
+        this.devicePersonId = devicePersonId;
     }
-  
 
-    // Getters y Setters
+    // ==========================
+    // GETTERS Y SETTERS
+    // ==========================
+
     public int getIdTrabajador() {
         return idTrabajador;
     }
@@ -61,14 +72,6 @@ public class Trabajador {
         this.nombres = nombres;
     }
 
-    public LocalDate getFechaFin() {
-        return FechaFin;
-    }
-
-    public void setFechaFin(LocalDate FechaFin) {
-        this.FechaFin = FechaFin;
-    }
-    
     public String getApellidos() {
         return apellidos;
     }
@@ -109,18 +112,32 @@ public class Trabajador {
         this.sueldoBase = sueldoBase;
     }
 
-    /**
-     * Obtiene el nombre completo del trabajador.
-     * @return Nombres y apellidos concatenados
-     */
+    public LocalDate getFechaFin() {
+        return fechaFin;
+    }
+
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
+    }
+
+    // 🔥 GETTER Y SETTER DEL SENSOR
+
+    public Integer getDevicePersonId() {
+        return devicePersonId;
+    }
+
+    public void setDevicePersonId(Integer devicePersonId) {
+        this.devicePersonId = devicePersonId;
+    }
+
+    // ==========================
+    // MÉTODOS AUXILIARES
+    // ==========================
+
     public String getNombreCompleto() {
         return nombres + " " + apellidos;
     }
 
-    /**
-     * Calcula la antigüedad del trabajador en días desde la fecha de contratación.
-     * @return número de días de antigüedad, o 0 si la fecha no está definida
-     */
     public long getAntiguedadEnDias() {
         if (fechaContratacion == null) {
             return 0;
@@ -128,25 +145,16 @@ public class Trabajador {
         return ChronoUnit.DAYS.between(fechaContratacion, LocalDate.now());
     }
 
- 
-      public long diasHastaVencimiento() {
-        if(FechaFin==null)return Long.MAX_VALUE;
-        
-        long dias = ChronoUnit.DAYS.between(LocalDate.now(), FechaFin);
-        
-        return dias;
+    public long diasHastaVencimiento() {
+        if (fechaFin == null) return Long.MAX_VALUE;
+        return ChronoUnit.DAYS.between(LocalDate.now(), fechaFin);
     }
 
-    /**
-     * Verifica si el EMO está próximo a vencer (30 días).
-     * @return true si está próximo a vencer
-     */
     public boolean estaProximoAVencer() {
         long dias = diasHastaVencimiento();
         return dias >= 0 && dias <= 30;
     }
 
-    
     @Override
     public String toString() {
         return "Trabajador{" +
@@ -158,13 +166,14 @@ public class Trabajador {
                 ", fechaContratacion=" + fechaContratacion +
                 ", estado='" + estado + '\'' +
                 ", sueldoBase=" + sueldoBase +
+                ", devicePersonId=" + devicePersonId +
                 '}';
     }
 
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
+        if (!(obj instanceof Trabajador)) return false;
         Trabajador that = (Trabajador) obj;
         return dni != null ? dni.equals(that.dni) : that.dni == null;
     }

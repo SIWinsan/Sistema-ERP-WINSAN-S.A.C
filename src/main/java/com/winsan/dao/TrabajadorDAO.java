@@ -23,43 +23,53 @@ public class TrabajadorDAO {
      * @param trabajador Objeto Trabajador a insertar
      * @return ID del trabajador insertado, -1 si hay error
      */
-    public int insertar(Trabajador trabajador) {
-        String sql = "INSERT INTO Trabajador (dni, nombres, apellidos, cargo, fecha_contratacion, estado, sueldo_base, fecha_fin) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?,?)";
-        
-        try (Connection conn = dbConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
-            stmt.setString(1, trabajador.getDni());
-            stmt.setString(2, trabajador.getNombres());
-            stmt.setString(3, trabajador.getApellidos());
-            stmt.setString(4, trabajador.getCargo());
-            stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
-            stmt.setString(6, trabajador.getEstado());
-            stmt.setBigDecimal(7, trabajador.getSueldoBase());
-            if (trabajador.getFechaFin() != null) {
-    stmt.setDate(8, Date.valueOf(trabajador.getFechaFin()));
-} else {
-    stmt.setNull(8, java.sql.Types.DATE);
-}
+ public int insertar(Trabajador trabajador) {
+    String sql = "INSERT INTO Trabajador (dni, nombres, apellidos, cargo, fecha_contratacion, estado, sueldo_base, fecha_fin, device_person_id) " +
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-            
-            int affectedRows = stmt.executeUpdate();
-            
-            if (affectedRows > 0) {
-                try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {
-                    if (generatedKeys.next()) {
-                        int id = generatedKeys.getInt(1);
-                        trabajador.setIdTrabajador(id);
-                        return id;
-                    }
+    try (Connection conn = dbConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+        stmt.setString(1, trabajador.getDni());
+        stmt.setString(2, trabajador.getNombres());
+        stmt.setString(3, trabajador.getApellidos());
+        stmt.setString(4, trabajador.getCargo());
+        stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
+        stmt.setString(6, trabajador.getEstado());
+        stmt.setBigDecimal(7, trabajador.getSueldoBase());
+
+        if (trabajador.getFechaFin() != null) {
+            stmt.setDate(8, Date.valueOf(trabajador.getFechaFin()));
+        } else {
+            stmt.setNull(8, java.sql.Types.DATE);
+        }
+
+        // 🔥 NUEVO CAMPO SENSOR
+        if (trabajador.getDevicePersonId() != null) {
+            stmt.setInt(9, trabajador.getDevicePersonId());
+        } else {
+            stmt.setNull(9, java.sql.Types.INTEGER);
+        }
+
+        int affectedRows = stmt.executeUpdate();
+
+        if (affectedRows > 0) {
+            try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    int id = generatedKeys.getInt(1);
+                    trabajador.setIdTrabajador(id);
+                    return id;
                 }
             }
-        } catch (SQLException e) {
-            System.err.println("Error al insertar trabajador: " + e.getMessage());
         }
-        return -1;
+
+    } catch (SQLException e) {
+        System.err.println("Error al insertar trabajador: " + e.getMessage());
     }
+
+    return -1;
+}
+
 
     /**
      * Busca un trabajador por su ID.
@@ -108,6 +118,29 @@ public class TrabajadorDAO {
         }
         return null;
     }
+    
+    public Trabajador buscarPorDevicePersonId(int devicePersonId) {
+
+    String sql = "SELECT * FROM Trabajador WHERE device_person_id = ?";
+
+    try (Connection conn = dbConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setInt(1, devicePersonId);
+
+        try (ResultSet rs = stmt.executeQuery()) {
+            if (rs.next()) {
+                return mapearResultSet(rs);
+            }
+        }
+
+    } catch (SQLException e) {
+        System.err.println("Error al buscar trabajador por device_person_id: " + e.getMessage());
+    }
+
+    return null;
+}
+
 
     /**
      * Obtiene todos los trabajadores.
@@ -206,34 +239,47 @@ public class TrabajadorDAO {
      * @param trabajador Objeto Trabajador con los datos actualizados
      * @return true si la actualización fue exitosa
      */
-    public boolean actualizar(Trabajador trabajador) {
-        String sql = "UPDATE Trabajador SET dni = ?, nombres = ?, apellidos = ?, cargo = ?, " +
-                     "fecha_contratacion = ?, estado = ?, sueldo_base = ?, fecha_fin = ? WHERE id_trabajador = ?";
-        
-        try (Connection conn = dbConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
-            stmt.setString(1, trabajador.getDni());
-            stmt.setString(2, trabajador.getNombres());
-            stmt.setString(3, trabajador.getApellidos());
-            stmt.setString(4, trabajador.getCargo());
-            stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
-            stmt.setString(6, trabajador.getEstado());
-            stmt.setBigDecimal(7, trabajador.getSueldoBase());
-            if (trabajador.getFechaFin() != null) {
-    stmt.setDate(8, Date.valueOf(trabajador.getFechaFin()));
-} else {
-    stmt.setNull(8, java.sql.Types.DATE);
+public boolean actualizar(Trabajador trabajador) {
+
+    String sql = "UPDATE Trabajador SET dni = ?, nombres = ?, apellidos = ?, cargo = ?, " +
+                 "fecha_contratacion = ?, estado = ?, sueldo_base = ?, fecha_fin = ?, device_person_id = ? " +
+                 "WHERE id_trabajador = ?";
+
+    try (Connection conn = dbConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setString(1, trabajador.getDni());
+        stmt.setString(2, trabajador.getNombres());
+        stmt.setString(3, trabajador.getApellidos());
+        stmt.setString(4, trabajador.getCargo());
+        stmt.setDate(5, Date.valueOf(trabajador.getFechaContratacion()));
+        stmt.setString(6, trabajador.getEstado());
+        stmt.setBigDecimal(7, trabajador.getSueldoBase());
+
+        if (trabajador.getFechaFin() != null) {
+            stmt.setDate(8, Date.valueOf(trabajador.getFechaFin()));
+        } else {
+            stmt.setNull(8, java.sql.Types.DATE);
+        }
+
+        // 🔥 NUEVO CAMPO SENSOR
+        if (trabajador.getDevicePersonId() != null) {
+            stmt.setInt(9, trabajador.getDevicePersonId());
+        } else {
+            stmt.setNull(9, java.sql.Types.INTEGER);
+        }
+
+        stmt.setInt(10, trabajador.getIdTrabajador());
+
+        return stmt.executeUpdate() > 0;
+
+    } catch (SQLException e) {
+        System.err.println("Error al actualizar trabajador: " + e.getMessage());
+        return false;
+    }
 }
 
-            stmt.setInt(9, trabajador.getIdTrabajador());
-            
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("Error al actualizar trabajador: " + e.getMessage());
-            return false;
-        }
-    }
+
 
     /**
      * Elimina un trabajador por su ID.
@@ -282,25 +328,32 @@ public class TrabajadorDAO {
      * @return Objeto Trabajador
      * @throws SQLException Si hay error al acceder a los datos
      */
-    private Trabajador mapearResultSet(ResultSet rs) throws SQLException {
-        Trabajador trabajador = new Trabajador();
-        trabajador.setIdTrabajador(rs.getInt("id_trabajador"));
-        trabajador.setDni(rs.getString("dni"));
-        trabajador.setNombres(rs.getString("nombres"));
-        trabajador.setApellidos(rs.getString("apellidos"));
-        trabajador.setCargo(rs.getString("cargo"));
-        trabajador.setFechaContratacion(rs.getDate("fecha_contratacion").toLocalDate());
-        trabajador.setEstado(rs.getString("estado"));
-        trabajador.setSueldoBase(rs.getBigDecimal("sueldo_base"));
-        Date fechaFinSql = rs.getDate("fecha_fin");
-if (fechaFinSql != null) {
-    trabajador.setFechaFin(fechaFinSql.toLocalDate());
-} else {
-    trabajador.setFechaFin(null);
-}
-        return trabajador;
+ private Trabajador mapearResultSet(ResultSet rs) throws SQLException {
+
+    Trabajador trabajador = new Trabajador();
+
+    trabajador.setIdTrabajador(rs.getInt("id_trabajador"));
+    trabajador.setDni(rs.getString("dni"));
+    trabajador.setNombres(rs.getString("nombres"));
+    trabajador.setApellidos(rs.getString("apellidos"));
+    trabajador.setCargo(rs.getString("cargo"));
+    trabajador.setFechaContratacion(rs.getDate("fecha_contratacion").toLocalDate());
+    trabajador.setEstado(rs.getString("estado"));
+    trabajador.setSueldoBase(rs.getBigDecimal("sueldo_base"));
+
+    Date fechaFinSql = rs.getDate("fecha_fin");
+    if (fechaFinSql != null) {
+        trabajador.setFechaFin(fechaFinSql.toLocalDate());
+    } else {
+        trabajador.setFechaFin(null);
     }
-    
+
+    // 🔥 NUEVO CAMPO SENSOR
+    trabajador.setDevicePersonId(rs.getObject("device_person_id", Integer.class));
+
+    return trabajador;
+}
+
     
     
     
