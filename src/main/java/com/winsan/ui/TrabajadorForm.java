@@ -91,10 +91,16 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
         dcFechaFin = new JDateChooser();
         dcFechaFin.setDateFormatString("dd/MM/yyyy");
 
-        cboCargo = new JComboBox<>(new String[]{
-            "🔧 Mecanico", "🔥 Soldador", "🎨 Pintor", "⚙ Operario",
-            "👷 Ayudante", "📊 Ingeniero", "🏗 Residente"
-        });
+      cboCargo = new JComboBox<>(new String[]{
+    "🔧 Mecanico",
+    "🔥 Soldador",
+    "🎨 Pintor",
+    "⚙ Operario",
+    "👷 Ayudante",
+    "📊 Ingeniero",
+    "🏗 Residente",
+    "👔 Administrador"   
+});
         cboCargo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
         cboEstado = new JComboBox<>(new String[]{"✅ Activo", "❌ Inactivo"});
@@ -111,7 +117,7 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
         btnCancelar = createSecondaryButton("❌ Cancelar", "Cancelar operación");
 
         // Tabla
-        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Fecha fin de Contrato", "Estado", "Sueldo Base","Id Device (Sensor)"};
+        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Fecha fin de Contrato", "Estado", "Sueldo Base","Id Device"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -590,15 +596,8 @@ panelFormulario.add(txtDevicePersonId, gbc);
 
             trabajador.setEstado(((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
             trabajador.setSueldoBase(new BigDecimal(txtSueldoBase.getText().trim()));
-
-            boolean exito;
-            if (modoEdicion) {
-                exito = trabajadorDAO.actualizar(trabajador);
-            } else {
-                int id = trabajadorDAO.insertar(trabajador);
-                exito = id != -1;
-            }
-           String deviceIdText = txtDevicePersonId.getText().trim();
+            
+               String deviceIdText = txtDevicePersonId.getText().trim();
 if (!deviceIdText.isEmpty()) {
     try {
         trabajador.setDevicePersonId(Integer.valueOf(deviceIdText));
@@ -610,6 +609,15 @@ if (!deviceIdText.isEmpty()) {
 } else {
     trabajador.setDevicePersonId(null);
 }
+            
+            boolean exito;
+            if (modoEdicion) {
+                exito = trabajadorDAO.actualizar(trabajador);
+            } else {
+                int id = trabajadorDAO.insertar(trabajador);
+                exito = id != -1;
+            }
+        
             if (exito) {
                 JOptionPane.showMessageDialog(this,
                         modoEdicion ? "✅ Trabajador actualizado correctamente." : "✅ Trabajador guardado correctamente.");
@@ -808,3 +816,4 @@ if (!deviceIdText.isEmpty()) {
     
     
 }
+    
