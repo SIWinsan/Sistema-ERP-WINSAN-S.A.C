@@ -15,15 +15,18 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import javax.swing.table.TableRowSorter;
 
 /**
- * Formulario para la gestión de trabajadores. Permite crear, editar, eliminar y */
+ * Formulario para la gestión de trabajadores. Permite crear, editar, eliminar y
+ */
 public class TrabajadorForm extends JFrame {
 
     private TrabajadorDAO trabajadorDAO;
     private JTable tablaTrabajadores;
     private DefaultTableModel modeloTabla;
-
+    private TableRowSorter<DefaultTableModel> sorter;
+private JTextField txtBuscar;
     // Colores para la interfaz
     private final Color PRIMARY_COLOR = new Color(41, 128, 185);
     private final Color SECONDARY_COLOR = new Color(52, 152, 219);
@@ -50,7 +53,8 @@ public class TrabajadorForm extends JFrame {
 
     private Trabajador trabajadorSeleccionado;
     private boolean modoEdicion = false;
-private JTextField txtDevicePersonId; // 🔥 Nuevo campo para ID del sensor
+    private JTextField txtDevicePersonId; // 🔥 Nuevo campo para ID del sensor
+
     public TrabajadorForm() {
         super("👥 Gestión de Trabajadores");
         this.trabajadorDAO = new TrabajadorDAO();
@@ -81,7 +85,7 @@ private JTextField txtDevicePersonId; // 🔥 Nuevo campo para ID del sensor
     private void initializeComponents() {
         // Campos del formulario
         txtDevicePersonId = createStyledTextField("ID del dispositivo (Sensor)");
-txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trabajador");
+        txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trabajador");
         txtDni = createStyledTextField("Número de DNI (8 dígitos)");
         txtNombres = createStyledTextField("Nombres del trabajador");
         txtApellidos = createStyledTextField("Apellidos del trabajador");
@@ -91,16 +95,16 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
         dcFechaFin = new JDateChooser();
         dcFechaFin.setDateFormatString("dd/MM/yyyy");
 
-      cboCargo = new JComboBox<>(new String[]{
-    "🔧 Mecanico",
-    "🔥 Soldador",
-    "🎨 Pintor",
-    "⚙ Operario",
-    "👷 Ayudante",
-    "📊 Ingeniero",
-    "🏗 Residente",
-    "👔 Administrador"   
-});
+        cboCargo = new JComboBox<>(new String[]{
+            "🔧 Mecanico",
+            "🔥 Soldador",
+            "🎨 Pintor",
+            "⚙ Operario",
+            "👷 Ayudante",
+            "📊 Ingeniero",
+            "🏗 Residente",
+            "👔 Administrador"
+        });
         cboCargo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
         cboEstado = new JComboBox<>(new String[]{"✅ Activo", "❌ Inactivo"});
@@ -108,6 +112,8 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
 
         txtSueldoBase = createStyledTextField("Sueldo base diario");
         txtSueldoBase.setToolTipText("Sueldo base diario");
+        
+        txtBuscar = createStyledTextField("Buscar por DNI, nombre, apellido o cargo...");
 
         // Botones
         btnNuevo = createPrimaryButton("➕ Nuevo", "Crear nuevo trabajador");
@@ -117,7 +123,7 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
         btnCancelar = createSecondaryButton("❌ Cancelar", "Cancelar operación");
 
         // Tabla
-        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Fecha fin de Contrato", "Estado", "Sueldo Base","Id Device"};
+        String[] columnas = {"ID", "DNI", "Nombres", "Apellidos", "Cargo", "Fecha Contratación", "Fecha fin de Contrato", "Estado", "Sueldo Base", "Id Device"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -143,7 +149,9 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
                 seleccionarTrabajador();
             }
         });
-
+        
+        sorter = new TableRowSorter<>(modeloTabla);
+tablaTrabajadores.setRowSorter(sorter);
         // Estado inicial
         habilitarCampos(false);
         btnGuardar.setEnabled(false);
@@ -237,42 +245,40 @@ txtDevicePersonId.setToolTipText("Ingrese el ID del dispositivo asociado al trab
         }
 
         // Aplicar renderer a todas las columnas para pintar fila completa
-      // Renderer para fechas (todas las columnas)
-FechaFinContratoRenderer renderer = new FechaFinContratoRenderer();
-for (int i = 0; i < table.getColumnCount(); i++) {
-    table.getColumnModel().getColumn(i).setCellRenderer(renderer);
-}
-
-// Renderer SOLO para columna Estado (7)
-table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
-    @Override
-    public Component getTableCellRendererComponent(
-            JTable table, Object value,
-            boolean isSelected, boolean hasFocus,
-            int row, int column) {
-
-        Component c = super.getTableCellRendererComponent(
-                table, value, isSelected, hasFocus, row, column);
-
-        String estado = value != null ? value.toString() : "";
-
-        if (!isSelected) {
-
-            if (estado.contains("Activo")) {
-                c.setForeground(new Color(39, 174, 96)); // Verde elegante
-            } 
-            else if (estado.contains("Inactivo")) {
-                c.setForeground(new Color(192, 57, 43)); // Rojo elegante
-            } 
-            else {
-                c.setForeground(Color.BLACK);
-            }
+        // Renderer para fechas (todas las columnas)
+        FechaFinContratoRenderer renderer = new FechaFinContratoRenderer();
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setCellRenderer(renderer);
         }
 
-        ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
-        return c;
-    }
-});
+// Renderer SOLO para columna Estado (7)
+        table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(
+                    JTable table, Object value,
+                    boolean isSelected, boolean hasFocus,
+                    int row, int column) {
+
+                Component c = super.getTableCellRendererComponent(
+                        table, value, isSelected, hasFocus, row, column);
+
+                String estado = value != null ? value.toString() : "";
+
+                if (!isSelected) {
+
+                    if (estado.contains("Activo")) {
+                        c.setForeground(new Color(39, 174, 96)); // Verde elegante
+                    } else if (estado.contains("Inactivo")) {
+                        c.setForeground(new Color(192, 57, 43)); // Rojo elegante
+                    } else {
+                        c.setForeground(Color.BLACK);
+                    }
+                }
+
+                ((JLabel) c).setHorizontalAlignment(JLabel.CENTER);
+                return c;
+            }
+        });
 
     }
 
@@ -355,13 +361,13 @@ table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer
         gbc.weightx = 1.0;
         panelFormulario.add(dcFechaFin, gbc);
         // Fila 5 (nuevo campo)
-gbc.gridx = 2;
-gbc.gridy = 4;
-gbc.weightx = 0;
-panelFormulario.add(createStyledLabel("🔢 ID Device:"), gbc);
-gbc.gridx = 3;
-gbc.weightx = 1.0;
-panelFormulario.add(txtDevicePersonId, gbc);
+        gbc.gridx = 2;
+        gbc.gridy = 4;
+        gbc.weightx = 0;
+        panelFormulario.add(createStyledLabel("🔢 ID Device:"), gbc);
+        gbc.gridx = 3;
+        gbc.weightx = 1.0;
+        panelFormulario.add(txtDevicePersonId, gbc);
         // Panel de botones
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         panelBotones.setOpaque(false);
@@ -370,7 +376,16 @@ panelFormulario.add(txtDevicePersonId, gbc);
         panelBotones.add(btnEditar);
         panelBotones.add(btnEliminar);
         panelBotones.add(btnCancelar);
+        
+        // Panel buscador
+JPanel panelBusqueda = new JPanel(new BorderLayout());
+panelBusqueda.setBackground(LIGHT_BG);
+panelBusqueda.setBorder(new EmptyBorder(5, 10, 5, 10));
 
+JLabel lblBuscar = createStyledLabel("🔍 Buscar:");
+panelBusqueda.add(lblBuscar, BorderLayout.WEST);
+panelBusqueda.add(txtBuscar, BorderLayout.CENTER);
+        
         // Panel superior (formulario + botones)
         JPanel panelSuperior = new JPanel(new BorderLayout());
         panelSuperior.setBorder(new EmptyBorder(10, 10, 10, 10));
@@ -390,7 +405,12 @@ panelFormulario.add(txtDevicePersonId, gbc);
 
         // Layout principal
         add(panelSuperior, BorderLayout.NORTH);
-        add(scrollPane, BorderLayout.CENTER);
+        JPanel panelCentro = new JPanel(new BorderLayout());
+panelCentro.setBackground(LIGHT_BG);
+panelCentro.add(panelBusqueda, BorderLayout.NORTH);
+panelCentro.add(scrollPane, BorderLayout.CENTER);
+
+add(panelCentro, BorderLayout.CENTER);
     }
 
     private JPanel createStyledPanel(String title) {
@@ -418,11 +438,27 @@ panelFormulario.add(txtDevicePersonId, gbc);
         btnEditar.addActionListener(e -> editarTrabajador());
         btnEliminar.addActionListener(e -> eliminarTrabajador());
         btnCancelar.addActionListener(e -> cancelarOperacion());
-        cboEstado.addActionListener(e -> {
-    
-    boolean inactivo = cboEstado.getSelectedItem().toString().contains("Inactivo");
-    dcFechaFin.setEnabled(inactivo);
+        txtBuscar.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+
+    private void filtrar() {
+        String texto = txtBuscar.getText().trim();
+
+        if (texto.isEmpty()) {
+            sorter.setRowFilter(null);
+        } else {
+            sorter.setRowFilter(RowFilter.regexFilter("(?i)" + texto));
+        }
+    }
+
+    public void insertUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+    public void removeUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+    public void changedUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
 });
+        cboEstado.addActionListener(e -> {
+
+            boolean inactivo = cboEstado.getSelectedItem().toString().contains("Inactivo");
+            dcFechaFin.setEnabled(inactivo);
+        });
     }
 
     private void cargarTrabajadores() {
@@ -437,17 +473,17 @@ panelFormulario.add(txtDevicePersonId, gbc);
                     : "";
 
             Object[] fila = {
-    trabajador.getIdTrabajador(),
-    trabajador.getDni(),
-    trabajador.getNombres(),
-    trabajador.getApellidos(),
-    trabajador.getCargo(),
-    trabajador.getFechaContratacion().format(formatter),
-    fechaFin,
-    trabajador.getEstado(),
-    "S/ " + trabajador.getSueldoBase(),
-    trabajador.getDevicePersonId() != null ? trabajador.getDevicePersonId() : ""
-};
+                trabajador.getIdTrabajador(),
+                trabajador.getDni(),
+                trabajador.getNombres(),
+                trabajador.getApellidos(),
+                trabajador.getCargo(),
+                trabajador.getFechaContratacion().format(formatter),
+                fechaFin,
+                trabajador.getEstado(),
+                "S/ " + trabajador.getSueldoBase(),
+                trabajador.getDevicePersonId() != null ? trabajador.getDevicePersonId() : ""
+            };
 
             modeloTabla.addRow(fila);
         }
@@ -487,12 +523,12 @@ panelFormulario.add(txtDevicePersonId, gbc);
         } else {
             dcFechaContratacion.setDate(null);
         }
-        
+
         if (trabajador.getDevicePersonId() != null) {
-    txtDevicePersonId.setText(trabajador.getDevicePersonId().toString());
-} else {
-    txtDevicePersonId.setText("");
-}
+            txtDevicePersonId.setText(trabajador.getDevicePersonId().toString());
+        } else {
+            txtDevicePersonId.setText("");
+        }
 
         if (trabajador.getFechaFin() != null) {
             dcFechaFin.setDate(
@@ -575,7 +611,6 @@ panelFormulario.add(txtDevicePersonId, gbc);
             trabajador.setApellidos(txtApellidos.getText().trim());
             trabajador.setCargo(((String) cboCargo.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
 
-
             LocalDate fechaContratacion = dcFechaContratacion.getDate()
                     .toInstant()
                     .atZone(java.time.ZoneId.systemDefault())
@@ -596,20 +631,20 @@ panelFormulario.add(txtDevicePersonId, gbc);
 
             trabajador.setEstado(((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", ""));
             trabajador.setSueldoBase(new BigDecimal(txtSueldoBase.getText().trim()));
-            
-               String deviceIdText = txtDevicePersonId.getText().trim();
-if (!deviceIdText.isEmpty()) {
-    try {
-        trabajador.setDevicePersonId(Integer.valueOf(deviceIdText));
-    } catch (NumberFormatException e) {
-        JOptionPane.showMessageDialog(this, "❌ El ID del dispositivo debe ser un número válido.");
-        txtDevicePersonId.requestFocus();
-        return;
-    }
-} else {
-    trabajador.setDevicePersonId(null);
-}
-            
+
+            String deviceIdText = txtDevicePersonId.getText().trim();
+            if (!deviceIdText.isEmpty()) {
+                try {
+                    trabajador.setDevicePersonId(Integer.valueOf(deviceIdText));
+                } catch (NumberFormatException e) {
+                    JOptionPane.showMessageDialog(this, "❌ El ID del dispositivo debe ser un número válido.");
+                    txtDevicePersonId.requestFocus();
+                    return;
+                }
+            } else {
+                trabajador.setDevicePersonId(null);
+            }
+
             boolean exito;
             if (modoEdicion) {
                 exito = trabajadorDAO.actualizar(trabajador);
@@ -617,7 +652,7 @@ if (!deviceIdText.isEmpty()) {
                 int id = trabajadorDAO.insertar(trabajador);
                 exito = id != -1;
             }
-        
+
             if (exito) {
                 JOptionPane.showMessageDialog(this,
                         modoEdicion ? "✅ Trabajador actualizado correctamente." : "✅ Trabajador guardado correctamente.");
@@ -779,15 +814,14 @@ if (!deviceIdText.isEmpty()) {
                 try {
                     String fechaFinStr = table.getValueAt(row, 6).toString();
 
-    if (fechaFinStr != null && !fechaFinStr.trim().isEmpty()) {
+                    if (fechaFinStr != null && !fechaFinStr.trim().isEmpty()) {
 
-        LocalDate fechaFin = LocalDate.parse(
-                fechaFinStr,
-                DateTimeFormatter.ofPattern("dd/MM/yyyy")
-        );
+                        LocalDate fechaFin = LocalDate.parse(
+                                fechaFinStr,
+                                DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                        );
 
-
-                            long diasRestantes = java.time.temporal.ChronoUnit.DAYS
+                        long diasRestantes = java.time.temporal.ChronoUnit.DAYS
                                 .between(LocalDate.now(), fechaFin);
 
                         if (diasRestantes < 0) {
@@ -813,7 +847,4 @@ if (!deviceIdText.isEmpty()) {
         }
     }
 
-    
-    
 }
-    

@@ -16,13 +16,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * Gestor de asistencia que maneja la lógica de negocio relacionada con
- * el registro de asistencia, cálculo de horas trabajadas y horas extras.
+ * Gestor de asistencia que maneja la lógica de negocio relacionada con el
+ * registro de asistencia, cálculo de horas trabajadas y horas extras.
  */
 public class AsistenciaManager {
+
     private AsistenciaDAO asistenciaDAO;
     private TrabajadorDAO trabajadorDAO;
-    
+
     // Constantes para cálculos
     private static final LocalTime HORA_INICIO_JORNADA = LocalTime.of(8, 0);
     private static final LocalTime HORA_FIN_JORNADA = LocalTime.of(17, 0);
@@ -42,6 +43,7 @@ public class AsistenciaManager {
 
     /**
      * Registra el ingreso de un trabajador.
+     *
      * @param idTrabajador ID del trabajador
      * @param fecha Fecha del ingreso
      * @param horaIngreso Hora de ingreso
@@ -60,12 +62,13 @@ public class AsistenciaManager {
 
         // Crear nuevo registro de asistencia
         Asistencia asistencia = new Asistencia(idTrabajador, fecha, horaIngreso, lugarTrabajo, esFeriadoDomingo);
-        
+
         return asistenciaDAO.insertar(asistencia);
     }
 
     /**
      * Registra la salida de un trabajador y calcula las horas trabajadas.
+     *
      * @param idTrabajador ID del trabajador
      * @param fecha Fecha de la salida
      * @param horaSalida Hora de salida
@@ -95,25 +98,26 @@ public class AsistenciaManager {
 
     /**
      * Calcula las horas trabajadas y horas extras de una asistencia.
+     *
      * @param asistencia Objeto Asistencia a calcular
      */
     private void calcularHorasTrabajadas(Asistencia asistencia) {
         LocalTime horaIngreso = asistencia.getHoraIngreso();
         LocalTime horaSalida = asistencia.getHoraSalida();
-        
+
         if (horaSalida == null) {
             return; // No se puede calcular sin hora de salida
         }
 
         // Calcular total de minutos trabajados
         long minutosTotal = ChronoUnit.MINUTES.between(horaIngreso, horaSalida);
-        
+
         Logger.info("Minutos calculados: " + minutosTotal);
         // Restar hora de almuerzo si corresponde
         if (horaIngreso.isBefore(HORA_FIN_ALMUERZO) && horaSalida.isAfter(HORA_INICIO_ALMUERZO)) {
             minutosTotal -= 60; // Restar 1 hora de almuerzo
         }
-        
+
         // Convertir a horas decimales
         BigDecimal horasTotal = new BigDecimal(minutosTotal).divide(new BigDecimal("60"), 2, RoundingMode.HALF_UP);
         Logger.info("Horas total: " + horasTotal);
@@ -132,17 +136,17 @@ public class AsistenciaManager {
             } else {
                 // Hay horas extras
                 asistencia.setHorasTrabajadas(HORAS_JORNADA_NORMAL);
-                
+
                 BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
-                
+
                 // Aplicar límite de horas extras según lugar de trabajo
-                int maxHorasExtras = "Backus".equals(asistencia.getLugarTrabajo()) ? 
-                                   MAX_HORAS_EXTRAS_BACKUS : MAX_HORAS_EXTRAS_GENERAL;
-                
+                int maxHorasExtras = "Backus".equals(asistencia.getLugarTrabajo())
+                        ? MAX_HORAS_EXTRAS_BACKUS : MAX_HORAS_EXTRAS_GENERAL;
+
                 if (horasExtrasTotal.compareTo(new BigDecimal(maxHorasExtras)) > 0) {
                     horasExtrasTotal = new BigDecimal(maxHorasExtras);
                 }
-                
+
                 // Distribuir horas extras: primeras 2 al 25%, resto al 35%
                 if (horasExtrasTotal.compareTo(new BigDecimal("2")) <= 0) {
                     asistencia.setHorasExtras25(horasExtrasTotal);
@@ -157,6 +161,7 @@ public class AsistenciaManager {
 
     /**
      * Calcula el pago por día trabajado.
+     *
      * @param asistencia Registro de asistencia
      * @param sueldoBaseDiario Sueldo base diario del trabajador
      * @return Monto a pagar por el día
@@ -167,81 +172,79 @@ public class AsistenciaManager {
         }
 
         BigDecimal pagoTotal = BigDecimal.ZERO;
-        
+
         if (asistencia.isEsFeriadoDomingo()) {
             // Feriados y domingos se pagan al doble
             pagoTotal = sueldoBaseDiario.multiply(PORCENTAJE_FERIADO_DOMINGO);
         } else {
             // Pago por horas normales
             BigDecimal pagoHorasNormales = asistencia.getHorasTrabajadas()
-                .divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP)
-                .multiply(sueldoBaseDiario);
-            
+                    .divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP)
+                    .multiply(sueldoBaseDiario);
+
             // Pago por horas extras al 25%
             BigDecimal pagoExtras25 = asistencia.getHorasExtras25()
-                .divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP)
-                .multiply(sueldoBaseDiario)
-                .multiply(PORCENTAJE_EXTRA_25);
-            
+                    .divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP)
+                    .multiply(sueldoBaseDiario)
+                    .multiply(PORCENTAJE_EXTRA_25);
+
             // Pago por horas extras al 35%
             BigDecimal pagoExtras35 = asistencia.getHorasExtras35()
-                .divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP)
-                .multiply(sueldoBaseDiario)
-                .multiply(PORCENTAJE_EXTRA_35);
-            
+                    .divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP)
+                    .multiply(sueldoBaseDiario)
+                    .multiply(PORCENTAJE_EXTRA_35);
+
             pagoTotal = pagoHorasNormales.add(pagoExtras25).add(pagoExtras35);
         }
-        
+
         return pagoTotal.setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
      * Obtiene las asistencias de un trabajador en un período.
+     *
      * @param idTrabajador ID del trabajador
      * @param fechaInicio Fecha de inicio del período
      * @param fechaFin Fecha de fin del período
      * @return Lista de asistencias
      */
-    
 //    
     public List<Asistencia> obtenerAsistenciasPorPeriodo(int idTrabajador, LocalDate fechaInicio, LocalDate fechaFin) {
         return asistenciaDAO.obtenerPorTrabajadorYRangoFechas(idTrabajador, fechaInicio, fechaFin);
     }
-        /*nuevo*/
-public List<Asistencia> obtenerAsistenciasPorFecha(LocalDate fecha) {
-    return asistenciaDAO.obtenerPorRangoFechas(fecha, fecha);
-}
+
+    /*nuevo*/
+    public List<Asistencia> obtenerAsistenciasPorFecha(LocalDate fecha) {
+        return asistenciaDAO.obtenerPorRangoFechas(fecha, fecha);
+    }
 
 // AGREGA ESTOS MÉTODOS EN AsistenciaManager.java:
+    /**
+     * Obtiene asistencias por rango de fechas para todos los trabajadores
+     */
+    public List<Asistencia> obtenerAsistenciasPorRangoFechas(LocalDate fechaInicio, LocalDate fechaFin) {
+        return asistenciaDAO.obtenerPorRangoFechas(fechaInicio, fechaFin);
+    }
 
-/**
- * Obtiene asistencias por rango de fechas para todos los trabajadores
- */
-public List<Asistencia> obtenerAsistenciasPorRangoFechas(LocalDate fechaInicio, LocalDate fechaFin) {
-    return asistenciaDAO.obtenerPorRangoFechas(fechaInicio, fechaFin);
-}
-
-/**
- * Obtiene asistencias por trabajador y rango de fechas
- */
-public List<Asistencia> obtenerAsistenciasPorTrabajadorYRango(int idTrabajador, LocalDate fechaInicio, LocalDate fechaFin) {
-    return asistenciaDAO.obtenerPorTrabajadorYRangoFechas(idTrabajador, fechaInicio, fechaFin);
-}
-
-
+    /**
+     * Obtiene asistencias por trabajador y rango de fechas
+     */
+    public List<Asistencia> obtenerAsistenciasPorTrabajadorYRango(int idTrabajador, LocalDate fechaInicio, LocalDate fechaFin) {
+        return asistenciaDAO.obtenerPorTrabajadorYRangoFechas(idTrabajador, fechaInicio, fechaFin);
+    }
 
     /**
      * Obtiene todas las asistencias sin salida registrada.
+     *
      * @return Lista de asistencias sin salida
      */
     public List<Asistencia> obtenerAsistenciasSinSalida() {
-        return asistenciaDAO.obtenerSinSalida(); 
+        return asistenciaDAO.obtenerSinSalida();
     }
-    
-    
 
     /**
      * Verifica si una fecha es feriado o domingo.
+     *
      * @param fecha Fecha a verificar
      * @return true si es feriado o domingo
      */
@@ -250,26 +253,35 @@ public List<Asistencia> obtenerAsistenciasPorTrabajadorYRango(int idTrabajador, 
         if (fecha.getDayOfWeek() == DayOfWeek.SUNDAY) {
             return true;
         }
-        
+
         // Aquí se pueden agregar los feriados específicos del Perú
         // Por ahora, solo verificamos algunos feriados fijos
         int dia = fecha.getDayOfMonth();
         int mes = fecha.getMonthValue();
-        
+
         // Año Nuevo
-        if (mes == 1 && dia == 1) return true;
+        if (mes == 1 && dia == 1) {
+            return true;
+        }
         // Día del Trabajo
-        if (mes == 5 && dia == 1) return true;
+        if (mes == 5 && dia == 1) {
+            return true;
+        }
         // Fiestas Patrias
-        if (mes == 7 && (dia == 28 || dia == 29)) return true;
+        if (mes == 7 && (dia == 28 || dia == 29)) {
+            return true;
+        }
         // Navidad
-        if (mes == 12 && dia == 25) return true;
-        
+        if (mes == 12 && dia == 25) {
+            return true;
+        }
+
         return false;
     }
 
     /**
      * Actualiza una asistencia existente.
+     *
      * @param asistencia Asistencia a actualizar
      * @return true si la actualización fue exitosa
      */
@@ -280,34 +292,45 @@ public List<Asistencia> obtenerAsistenciasPorTrabajadorYRango(int idTrabajador, 
         return asistenciaDAO.actualizar(asistencia);
     }
 
-    
-    public boolean  actualizarDetalle(Asistencia asistencia, String detalle) throws SQLException{
-        if(asistencia == null || asistencia.getIdAsistencia() == 0 || detalle == null || detalle.isBlank()){
-              Logger.error("[MANAGER] Error al ingresar al editar el detalle de asistencia: " + asistencia + "\n" + detalle);
+    public boolean actualizarDetalle(Asistencia asistencia, String detalle) throws SQLException {
+        if (asistencia == null || asistencia.getIdAsistencia() == 0 || detalle == null || detalle.isBlank()) {
+            Logger.error("[MANAGER] Error al ingresar al editar el detalle de asistencia: " + asistencia + "\n" + detalle);
             throw new IllegalArgumentException("Asistencia Invalida o detalle inválido");
-          
-            
+
         }
-        return asistenciaDAO.actualizarDetalleLabor(asistencia,detalle);
+        return asistenciaDAO.actualizarDetalleLabor(asistencia, detalle);
     }
+
     /**
      * Elimina una asistencia.
+     *
      * @param idAsistencia ID de la asistencia a eliminar
      * @return true si la eliminación fue exitosa
      */
     public boolean eliminarAsistencia(int idAsistencia) {
         return asistenciaDAO.eliminar(idAsistencia);
     }
-    
+
     public long calcularMinutosExtra(LocalTime ingreso, LocalTime salida) {
-    long minutosTotal = ChronoUnit.MINUTES.between(ingreso, salida);
-    minutosTotal -= 60; // almuerzo
+        long minutosTotal = ChronoUnit.MINUTES.between(ingreso, salida);
+        minutosTotal -= 60; // almuerzo
 
-    long jornada = 8 * 60;
-    long minutosExtra = minutosTotal - jornada;
+        long jornada = 8 * 60;
+        long minutosExtra = minutosTotal - jornada;
 
-    return Math.max(minutosExtra, 0);
-}
+        return Math.max(minutosExtra, 0);
+    }
+
+    public List<Asistencia> buscarAsistencia(Integer idTrabajador,
+        LocalDate fechaInicio,
+        LocalDate fechaFin,
+        String lugarTrabajo,String estado, int limit,int offset) throws SQLException{
+        return asistenciaDAO.buscarAsistencia(idTrabajador, fechaInicio, fechaFin, lugarTrabajo, estado, limit, offset);
+        
+    }
+    
+    public int contar() throws SQLException{
+        return asistenciaDAO.contar();
+    }
     
 }
-

@@ -16,8 +16,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import com.toedter.calendar.JDateChooser;
+import java.sql.SQLException;
 import java.util.Date;
-
 
 public class ConsultaAsistencia extends javax.swing.JFrame {
 
@@ -30,6 +30,12 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
     private final Color ACCENT_COLOR = new Color(46, 204, 113);
     private final Color LIGHT_BG = new Color(250, 250, 250);
     private final Color PANEL_BG = new Color(245, 245, 245);
+    private JButton btnAnterior;
+private JButton btnSiguiente;
+private JLabel lblPagina;
+    private int paginaActual = 0;
+    private int registrosPorPagina = 14;  // ← aquí lo cambias
+    private int totalRegistros = 0;
 
     // Variables de componentes
     private JComboBox<ComboItem> cboTrabajador;
@@ -45,151 +51,158 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
     public ConsultaAsistencia() {
         initComponents();
         initComponentsCustom();
-         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setExtendedState(JFrame.MAXIMIZED_BOTH); // Maximizar ventana
         setMinimumSize(new Dimension(800, 600)); // Tamaño mínimo para buena usabilidad
         setLocationRelativeTo(null); // Centrar en pantalla
     }
-private void mostrarDetalleLabor(int fila) {
-    DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
 
-    // Obtener datos de la fila
-    String fechaStr = (String) model.getValueAt(fila, 0);
-    String trabajadorStr = (String) model.getValueAt(fila, 1);
-    String ingresoStr = (String) model.getValueAt(fila, 2);
-    String salidaStr = (String) model.getValueAt(fila, 3);
-    String lugarStr = (String) model.getValueAt(fila, 4);
-    String horasTrabStr = (String) model.getValueAt(fila, 5);
-    String horasExtraStr = (String) model.getValueAt(fila, 6);
-    String estadoStr = (String) model.getValueAt(fila, 7);
+    private void mostrarDetalleLabor(int fila) {
+        DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
 
-    int idTrabajador = buscarIdPorNombre(trabajadorStr);
+        // Obtener datos de la fila
+        String fechaStr = (String) model.getValueAt(fila, 0);
+        String trabajadorStr = (String) model.getValueAt(fila, 1);
+        String ingresoStr = (String) model.getValueAt(fila, 2);
+        String salidaStr = (String) model.getValueAt(fila, 3);
+        String lugarStr = (String) model.getValueAt(fila, 4);
+        String horasTrabStr = (String) model.getValueAt(fila, 5);
+        String horasExtraStr = (String) model.getValueAt(fila, 6);
+        String estadoStr = (String) model.getValueAt(fila, 7);
 
-    Asistencia asistencia = asistenciaManager.obtenerAsistenciasPorTrabajadorYRango(
-            idTrabajador,
-            LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-            LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-    ).get(0);
+        int idTrabajador = buscarIdPorNombre(trabajadorStr);
 
-    JPanel panel = new JPanel(new GridBagLayout());
-    panel.setBackground(LIGHT_BG);
-    GridBagConstraints gbc = new GridBagConstraints();
-    gbc.insets = new Insets(8, 8, 8, 8);
-    gbc.fill = GridBagConstraints.HORIZONTAL;
-    gbc.anchor = GridBagConstraints.NORTHWEST;
+        Asistencia asistencia = asistenciaManager.obtenerAsistenciasPorTrabajadorYRango(
+                idTrabajador,
+                LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                LocalDate.parse(fechaStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        ).get(0);
 
-    int row = 0;
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(LIGHT_BG);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.NORTHWEST;
 
-    // -------------------- Campos solo lectura (excepto Lugar) --------------------
-    String[][] campos = {
-        {"📅 Fecha:", fechaStr},
-        {"👤 Trabajador:", trabajadorStr},
-        {"⏰ Hora Ingreso:", ingresoStr},
-        {"⏰ Hora Salida:", salidaStr},
-        {"🕒 Horas Trabajadas:", horasTrabStr},
-        {"🕒 Horas Extras:", horasExtraStr},
-        {"📋 Estado:", estadoStr}
-    };
+        int row = 0;
 
-    JTextField[] txtCampos = new JTextField[campos.length];
+        // -------------------- Campos solo lectura (excepto Lugar) --------------------
+        String[][] campos = {
+            {"📅 Fecha:", fechaStr},
+            {"👤 Trabajador:", trabajadorStr},
+            {"⏰ Hora Ingreso:", ingresoStr},
+            {"⏰ Hora Salida:", salidaStr},
+            {"🕒 Horas Trabajadas:", horasTrabStr},
+            {"🕒 Horas Extras:", horasExtraStr},
+            {"📋 Estado:", estadoStr}
+        };
 
-    for (int i = 0; i < campos.length; i++) {
-        gbc.gridx = 0; gbc.gridy = row;
-        panel.add(createStyledLabel(campos[i][0]), gbc);
-        gbc.gridx = 1; gbc.weightx = 1.0;
-        JTextField txt = new JTextField(campos[i][1]);
-        txt.setEditable(false); // Solo lectura por defecto
-        txtCampos[i] = txt;
-        panel.add(txt, gbc);
+        JTextField[] txtCampos = new JTextField[campos.length];
+
+        for (int i = 0; i < campos.length; i++) {
+            gbc.gridx = 0;
+            gbc.gridy = row;
+            panel.add(createStyledLabel(campos[i][0]), gbc);
+            gbc.gridx = 1;
+            gbc.weightx = 1.0;
+            JTextField txt = new JTextField(campos[i][1]);
+            txt.setEditable(false); // Solo lectura por defecto
+            txtCampos[i] = txt;
+            panel.add(txt, gbc);
+            row++;
+        }
+
+        // -------------------- Lugar de Trabajo editable con ComboBox --------------------
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        panel.add(createStyledLabel("🏢 Lugar de Trabajo:"), gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        JComboBox<String> cboLugarTrabajo = new JComboBox<>(new String[]{"🔧 Taller", "🍺 Backus", "👨‍💼 Oficina"});
+        cboLugarTrabajo.setSelectedItem(lugarStr);
+        panel.add(cboLugarTrabajo, gbc);
         row++;
-    }
 
-    // -------------------- Lugar de Trabajo editable con ComboBox --------------------
-    gbc.gridx = 0; gbc.gridy = row;
-    panel.add(createStyledLabel("🏢 Lugar de Trabajo:"), gbc);
-    gbc.gridx = 1;
-    gbc.weightx = 1.0;
-    JComboBox<String> cboLugarTrabajo = new JComboBox<>(new String[]{"🔧 Taller", "🍺 Backus", "👨‍💼 Oficina"});
-    cboLugarTrabajo.setSelectedItem(lugarStr);
-    panel.add(cboLugarTrabajo, gbc);
-    row++;
+        // -------------------- Detalle Labor editable --------------------
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.gridwidth = 2;
+        panel.add(createStyledLabel("✏️ Detalle Labor:"), gbc);
+        row++;
 
-    // -------------------- Detalle Labor editable --------------------
-    gbc.gridx = 0; gbc.gridy = row;
-    gbc.gridwidth = 2;
-    panel.add(createStyledLabel("✏️ Detalle Labor:"), gbc);
-    row++;
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.gridwidth = 2;
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 1.0; // Más espacio vertical
+        JTextArea txtDetalleLabor = new JTextArea(asistencia.getDetalleLabor(), 15, 50);
+        txtDetalleLabor.setLineWrap(true);
+        txtDetalleLabor.setWrapStyleWord(true);
+        JScrollPane scrollDetalle = new JScrollPane(txtDetalleLabor);
+        scrollDetalle.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        panel.add(scrollDetalle, gbc);
 
-    gbc.gridx = 0; gbc.gridy = row;
-    gbc.gridwidth = 2;
-    gbc.fill = GridBagConstraints.BOTH;
-    gbc.weighty = 1.0; // Más espacio vertical
-    JTextArea txtDetalleLabor = new JTextArea(asistencia.getDetalleLabor(), 15, 50);
-    txtDetalleLabor.setLineWrap(true);
-    txtDetalleLabor.setWrapStyleWord(true);
-    JScrollPane scrollDetalle = new JScrollPane(txtDetalleLabor);
-    scrollDetalle.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-    panel.add(scrollDetalle, gbc);
+        // -------------------- Botones --------------------
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttonPanel.setBackground(LIGHT_BG);
 
-    // -------------------- Botones --------------------
-    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-    buttonPanel.setBackground(LIGHT_BG);
+        JButton btnGuardar = createPrimaryButton("💾 Guardar", "Guardar cambios en detalle y lugar");
+        JButton btnEditarMas = createSecondaryButton("✏️ Editar Más", "Habilita edición de todos los campos");
 
-    JButton btnGuardar = createPrimaryButton("💾 Guardar", "Guardar cambios en detalle y lugar");
-    JButton btnEditarMas = createSecondaryButton("✏️ Editar Más", "Habilita edición de todos los campos");
+        buttonPanel.add(btnEditarMas);
+        buttonPanel.add(btnGuardar);
 
-    buttonPanel.add(btnEditarMas);
-    buttonPanel.add(btnGuardar);
+        // -------------------- Crear diálogo --------------------
+        JDialog dialog = new JDialog(this, "Detalle de Labor", true);
+        dialog.setSize(800, 600);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout());
+        dialog.add(panel, BorderLayout.CENTER);
+        dialog.add(buttonPanel, BorderLayout.SOUTH);
 
-    // -------------------- Crear diálogo --------------------
-    JDialog dialog = new JDialog(this, "Detalle de Labor", true);
-    dialog.setSize(800, 600);
-    dialog.setLocationRelativeTo(this);
-    dialog.setLayout(new BorderLayout());
-    dialog.add(panel, BorderLayout.CENTER);
-    dialog.add(buttonPanel, BorderLayout.SOUTH);
-
-    // -------------------- Acciones botones --------------------
-    btnGuardar.addActionListener(e -> {
-        asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
-        asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
-        if (asistenciaManager.actualizarAsistencia(asistencia)) {
-            JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
-            buscarAsistencias();
-            dialog.dispose();
-        } else {
-            JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
-        }
-    });
-
-    btnEditarMas.addActionListener(e -> {
-        int confirmar = JOptionPane.showConfirmDialog(dialog,
-                "¿Desea habilitar la edición de todos los campos?",
-                "Confirmar edición",
-                JOptionPane.YES_NO_OPTION);
-
-        if (confirmar == JOptionPane.YES_OPTION) {
-            for (JTextField txt : txtCampos) {
-                txt.setEditable(true);
+        // -------------------- Acciones botones --------------------
+        btnGuardar.addActionListener(e -> {
+            asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
+            asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
+            if (asistenciaManager.actualizarAsistencia(asistencia)) {
+                JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
+                buscarAsistencias();
+                dialog.dispose();
+            } else {
+                JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
             }
-            JOptionPane.showMessageDialog(dialog,
-                    "Ahora puede editar todos los campos. Recuerde guardar los cambios al salir.");
-        }
-    });
+        });
 
-    dialog.setVisible(true);
-}
-// ------------------- MÉTODO AUXILIAR -------------------
-private int buscarIdPorNombre(String nombreCompleto) {
-    List<Trabajador> trabajadores = trabajadorDAO.obtenerTodos();
-    for (Trabajador t : trabajadores) {
-        String full = t.getNombres() + " " + t.getApellidos();
-        if (full.equals(nombreCompleto)) {
-            return t.getIdTrabajador();
-        }
+        btnEditarMas.addActionListener(e -> {
+            int confirmar = JOptionPane.showConfirmDialog(dialog,
+                    "¿Desea habilitar la edición de todos los campos?",
+                    "Confirmar edición",
+                    JOptionPane.YES_NO_OPTION);
+
+            if (confirmar == JOptionPane.YES_OPTION) {
+                for (JTextField txt : txtCampos) {
+                    txt.setEditable(true);
+                }
+                JOptionPane.showMessageDialog(dialog,
+                        "Ahora puede editar todos los campos. Recuerde guardar los cambios al salir.");
+            }
+        });
+
+        dialog.setVisible(true);
     }
-    return 0;
-}
+// ------------------- MÉTODO AUXILIAR -------------------
+
+    private int buscarIdPorNombre(String nombreCompleto) {
+        List<Trabajador> trabajadores = trabajadorDAO.obtenerTodos();
+        for (Trabajador t : trabajadores) {
+            String full = t.getNombres() + " " + t.getApellidos();
+            if (full.equals(nombreCompleto)) {
+                return t.getIdTrabajador();
+            }
+        }
+        return 0;
+    }
 
     private void initComponentsCustom() {
         asistenciaManager = new AsistenciaManager();
@@ -227,47 +240,50 @@ private int buscarIdPorNombre(String nombreCompleto) {
         // Panel de filtros
         JPanel filterPanel = createStyledPanel("🔍 Filtros de Búsqueda");
         filterPanel.setLayout(new GridBagLayout());
-        
+
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(8, 8, 8, 8);
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         // Fila 1 - Trabajador
-        gbc.gridx = 0; gbc.gridy = 0;
+        gbc.gridx = 0;
+        gbc.gridy = 0;
         filterPanel.add(createStyledLabel("👤 Trabajador:"), gbc);
-        gbc.gridx = 1; gbc.weightx = 1.0;
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
         cboTrabajador = new JComboBox<>();
         cboTrabajador.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         filterPanel.add(cboTrabajador, gbc);
 
         // Fila 2 - Fechas
-       // Fila 2 - Fechas
-gbc.gridx = 0; 
-gbc.gridy = 1;
-gbc.weightx = 0;
-filterPanel.add(createStyledLabel("📅 Fecha Inicio:"), gbc);
+        // Fila 2 - Fechas
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.weightx = 0;
+        filterPanel.add(createStyledLabel("📅 Fecha Inicio:"), gbc);
 
-gbc.gridx = 1;
-gbc.weightx = 1.0;
-dateInicio = new JDateChooser();
-dateInicio.setDateFormatString("dd/MM/yyyy");
-dateInicio.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-filterPanel.add(dateInicio, gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        dateInicio = new JDateChooser();
+        dateInicio.setDateFormatString("dd/MM/yyyy");
+        dateInicio.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        filterPanel.add(dateInicio, gbc);
 
-gbc.gridx = 2;
-gbc.weightx = 0;
-filterPanel.add(createStyledLabel("📅 Fecha Fin:"), gbc);
+        gbc.gridx = 2;
+        gbc.weightx = 0;
+        filterPanel.add(createStyledLabel("📅 Fecha Fin:"), gbc);
 
-gbc.gridx = 3;
-gbc.weightx = 1.0;
-dateFin = new JDateChooser();
-dateFin.setDateFormatString("dd/MM/yyyy");
-dateFin.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-filterPanel.add(dateFin, gbc);
+        gbc.gridx = 3;
+        gbc.weightx = 1.0;
+        dateFin = new JDateChooser();
+        dateFin.setDateFormatString("dd/MM/yyyy");
+        dateFin.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        filterPanel.add(dateFin, gbc);
 
         // Fila 3 - Lugar y Estado
-        gbc.gridx = 0; gbc.gridy = 2;
+        gbc.gridx = 0;
+        gbc.gridy = 2;
         filterPanel.add(createStyledLabel("🏢 Lugar:"), gbc);
         gbc.gridx = 1;
         cboLugar = new JComboBox<>();
@@ -284,20 +300,20 @@ filterPanel.add(dateFin, gbc);
         // Panel de botones
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         buttonPanel.setOpaque(false);
-        
+
         btnBuscar = createPrimaryButton("🔍 Buscar", "Buscar asistencias con los filtros aplicados");
         btnLimpiar = createSecondaryButton("🗑️ Limpiar", "Limpiar todos los filtros");
-        
+
         buttonPanel.add(btnBuscar);
         buttonPanel.add(btnLimpiar);
 
         // Panel de estadísticas
         JPanel statsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
         statsPanel.setOpaque(false);
-        
+
         JLabel totalLabel = createStyledLabel("Total registros:");
         lblTotalRegistros = createStatsLabel("0");
-        
+
         statsPanel.add(totalLabel);
         statsPanel.add(lblTotalRegistros);
 
@@ -316,7 +332,7 @@ filterPanel.add(dateFin, gbc);
                 return canEdit[columnIndex];
             }
         };
-        
+
         tablaAsistencias = new JTable(model);
         styleTable(tablaAsistencias);
         JScrollPane scrollPane = new JScrollPane(tablaAsistencias);
@@ -332,6 +348,21 @@ filterPanel.add(dateFin, gbc);
         getContentPane().add(mainPanel, BorderLayout.CENTER);
         pack();
 
+        
+        // Panel paginación
+JPanel paginationPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 5));
+paginationPanel.setOpaque(false);
+
+btnAnterior = createSecondaryButton("⬅ Anterior", "Página anterior");
+btnSiguiente = createSecondaryButton("Siguiente ➡", "Página siguiente");
+lblPagina = createStatsLabel("Página 1");
+
+paginationPanel.add(btnAnterior);
+paginationPanel.add(lblPagina);
+paginationPanel.add(btnSiguiente);
+
+mainPanel.add(paginationPanel, BorderLayout.AFTER_LAST_LINE);
+        
         // Configurar listeners
         setupEventListeners();
     }
@@ -341,8 +372,8 @@ filterPanel.add(dateFin, gbc);
         field.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         field.setToolTipText("Formato: " + placeholder);
         field.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(200, 200, 200)),
-            BorderFactory.createEmptyBorder(8, 10, 8, 10)
+                BorderFactory.createLineBorder(new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)
         ));
         return field;
     }
@@ -351,9 +382,9 @@ filterPanel.add(dateFin, gbc);
         JPanel panel = new JPanel();
         panel.setBorder(BorderFactory.createTitledBorder(
                 BorderFactory.createLineBorder(new Color(200, 200, 200), 1, true),
-                title, 
-                0, 0, 
-                new Font("Segoe UI", Font.BOLD, 12), 
+                title,
+                0, 0,
+                new Font("Segoe UI", Font.BOLD, 12),
                 PRIMARY_COLOR
         ));
         panel.setBackground(PANEL_BG);
@@ -383,7 +414,7 @@ filterPanel.add(dateFin, gbc);
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        
+
         button.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
                 button.setBackground(SECONDARY_COLOR);
@@ -393,7 +424,7 @@ filterPanel.add(dateFin, gbc);
                 button.setBackground(PRIMARY_COLOR);
             }
         });
-        
+
         return button;
     }
 
@@ -405,11 +436,11 @@ filterPanel.add(dateFin, gbc);
         button.setFont(new Font("Segoe UI", Font.BOLD, 12));
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
-            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+                BorderFactory.createLineBorder(PRIMARY_COLOR, 1),
+                BorderFactory.createEmptyBorder(10, 20, 10, 20)
         ));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        
+
         button.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
                 button.setBackground(new Color(240, 240, 240));
@@ -419,7 +450,7 @@ filterPanel.add(dateFin, gbc);
                 button.setBackground(Color.WHITE);
             }
         });
-        
+
         return button;
     }
 
@@ -434,17 +465,17 @@ filterPanel.add(dateFin, gbc);
         table.setShowGrid(true);
         table.setGridColor(new Color(220, 220, 220));
         table.setIntercellSpacing(new Dimension(1, 1));
-        
+
         // Centrar contenido en columnas
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(JLabel.CENTER);
-        
+
         for (int i = 0; i < table.getColumnCount(); i++) {
             if (i == 2 || i == 3 || i == 5 || i == 6 || i == 7) {
                 table.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
             }
         }
-        
+
         // Renderer para columna de estado
         table.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
@@ -464,23 +495,38 @@ filterPanel.add(dateFin, gbc);
         });
     }
 
-   private void setupEventListeners() {
-    btnBuscar.addActionListener(e -> buscarAsistencias());
-    btnLimpiar.addActionListener(e -> limpiarFiltros());
+    private void setupEventListeners() {
+        btnBuscar.addActionListener(e -> buscarAsistencias());
+        btnLimpiar.addActionListener(e -> limpiarFiltros());
 
-    // Agregar doble click para detalle de labor
-    tablaAsistencias.addMouseListener(new java.awt.event.MouseAdapter() {
-        @Override
-        public void mouseClicked(java.awt.event.MouseEvent evt) {
-            if (evt.getClickCount() == 2) {
-                int fila = tablaAsistencias.getSelectedRow();
-                if (fila != -1) {
-                    mostrarDetalleLabor(fila);
+        // Agregar doble click para detalle de labor
+        tablaAsistencias.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                if (evt.getClickCount() == 2) {
+                    int fila = tablaAsistencias.getSelectedRow();
+                    if (fila != -1) {
+                        mostrarDetalleLabor(fila);
+                    }
                 }
             }
-        }
-    });
-}
+        });
+        
+        btnAnterior.addActionListener(e -> {
+    if (paginaActual > 0) {
+        paginaActual--;
+        buscarAsistencias();
+    }
+});
+
+btnSiguiente.addActionListener(e -> {
+    int totalPaginas = (int) Math.ceil((double) totalRegistros / registrosPorPagina);
+    if (paginaActual < totalPaginas - 1) {
+        paginaActual++;
+        buscarAsistencias();
+    }
+});
+    }
 
     private void cargarTrabajadores() {
         cboTrabajador.removeAllItems();
@@ -499,29 +545,29 @@ filterPanel.add(dateFin, gbc);
         }
     }
 
-  private void establecerFechasPorDefecto() {
+    private void establecerFechasPorDefecto() {
 
-    LocalDate fechaFinLocal = LocalDate.now();
-    LocalDate fechaInicioLocal = fechaFinLocal.minusDays(30);
+        LocalDate fechaFinLocal = LocalDate.now();
+        LocalDate fechaInicioLocal = fechaFinLocal.minusDays(30);
 
-    Date fechaInicioDate = Date.from(
-            fechaInicioLocal.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
-    );
+        Date fechaInicioDate = Date.from(
+                fechaInicioLocal.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+        );
 
-    Date fechaFinDate = Date.from(
-            fechaFinLocal.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
-    );
+        Date fechaFinDate = Date.from(
+                fechaFinLocal.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+        );
 
-    dateInicio.setDate(fechaInicioDate);
-    dateFin.setDate(fechaFinDate);
-}
+        dateInicio.setDate(fechaInicioDate);
+        dateFin.setDate(fechaFinDate);
+    }
 
     private void cargarFiltros() {
         cboLugar.removeAllItems();
         cboLugar.addItem("🏢 Todos");
         cboLugar.addItem("🔧 Taller");
         cboLugar.addItem("🍺 Backus");
-         cboLugar.addItem("👨‍💼 Oficina");
+        cboLugar.addItem("👨‍💼 Oficina");
 
         cboEstado.removeAllItems();
         cboEstado.addItem("📋 Todos");
@@ -530,81 +576,67 @@ filterPanel.add(dateFin, gbc);
     }
 
     private void buscarAsistencias() {
-        try {
-            ComboItem trabajadorItem = (ComboItem) cboTrabajador.getSelectedItem();
-            if (dateInicio.getDate() == null || dateFin.getDate() == null) {
-    JOptionPane.showMessageDialog(this, "Seleccione ambas fechas.");
-    return;
+    try {
+
+        ComboItem trabajadorItem = (ComboItem) cboTrabajador.getSelectedItem();
+
+        if (dateInicio.getDate() == null || dateFin.getDate() == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione ambas fechas.");
+            return;
+        }
+
+        LocalDate fechaInicio = dateInicio.getDate()
+                .toInstant()
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate();
+
+        LocalDate fechaFin = dateFin.getDate()
+                .toInstant()
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate();
+
+        Integer idTrabajador = trabajadorItem.getId() == 0
+                ? null
+                : trabajadorItem.getId();
+
+        String lugar = ((String) cboLugar.getSelectedItem())
+                .replaceAll("[^a-zA-Z]", "");
+
+        if (lugar.equalsIgnoreCase("Todos")) {
+            lugar = "TODOS";
+        }
+
+        String estado = ((String) cboEstado.getSelectedItem())
+                .replaceAll("[^a-zA-Z]", "");
+
+        if (estado.equalsIgnoreCase("Todos")) {
+            estado = "TODOS";
+        }
+
+        // 🔥 IMPORTANTE: contar con filtros
+        totalRegistros = asistenciaManager.contar();
+        int offset = paginaActual * registrosPorPagina;
+
+        List<Asistencia> asistencias =
+                asistenciaManager.buscarAsistencia(
+                        idTrabajador,
+                        fechaInicio,
+                        fechaFin,
+                        lugar,
+                        estado,
+                        registrosPorPagina,
+                        offset
+                );
+
+        mostrarEnTabla(asistencias);
+
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this,
+                "❌ Error en búsqueda: " + e.getMessage());
+    }
 }
 
-LocalDate fechaInicio = dateInicio.getDate()
-        .toInstant()
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate();
-
-LocalDate fechaFin = dateFin.getDate()
-        .toInstant()
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate();
-
-            
-            String lugar = ((String) cboLugar.getSelectedItem()).replaceAll("[^a-zA-Z]", "");
-            String estado = ((String) cboEstado.getSelectedItem()).replaceAll("[^a-zA-Z]", "");
-
-            List<Asistencia> asistencias;
-
-            if (trabajadorItem.getId() == 0) {
-                asistencias = asistenciaManager.obtenerAsistenciasPorRangoFechas(fechaInicio, fechaFin);
-            } else {
-                asistencias = asistenciaManager.obtenerAsistenciasPorTrabajadorYRango(
-                        trabajadorItem.getId(), fechaInicio, fechaFin);
-            }
-
-            // Aplicar filtros
-            asistencias = filtrarPorLugar(asistencias, lugar);
-            asistencias = filtrarPorEstado(asistencias, estado);
-
-            mostrarEnTabla(asistencias);
-
-      if (fechaFin.isBefore(fechaInicio)) {
-    JOptionPane.showMessageDialog(this,
-            "La fecha fin no puede ser menor que la fecha inicio.");
-    return;
-}
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "❌ Error en búsqueda: " + e.getMessage());
-        }
-    }
-
-    private List<Asistencia> filtrarPorLugar(List<Asistencia> asistencias, String lugar) {
-        if (lugar.equals("Todos")) {
-            return asistencias;
-        }
-        return asistencias.stream()
-                .filter(a -> a.getLugarTrabajo().equalsIgnoreCase(lugar))
-                .toList();
-    }
-
-    private List<Asistencia> filtrarPorEstado(List<Asistencia> asistencias, String estado) {
-        if (estado.equals("Todos")) {
-            return asistencias;
-        }
-
-        return asistencias.stream()
-                .filter(a -> {
-                    if (estado.equals("Completo")) {
-                        return a.getHoraSalida() != null;
-                    }
-                    if (estado.equals("Pendiente")) {
-                        return a.getHoraSalida() == null;
-                    }
-                    return true;
-                })
-                .toList();
-    }
-
-    private void mostrarEnTabla(List<Asistencia> asistencias) {
+    private void mostrarEnTabla(List<Asistencia> asistencias) throws SQLException {
         DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
         model.setRowCount(0);
 
@@ -623,10 +655,12 @@ LocalDate fechaFin = dateFin.getDate()
                 formatearHoras(a.getHorasTrabajadas()),
                 formatearHoras(a.getTotalHorasExtras()),
                 a.getHoraSalida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
+                    
             });
         }
-
-        lblTotalRegistros.setText(String.valueOf(asistencias.size()));
+int totalPaginas = (int) Math.ceil((double) totalRegistros / registrosPorPagina);
+lblPagina.setText("Página " + (paginaActual + 1) + " de " + totalPaginas);
+        lblTotalRegistros.setText(String.valueOf(asistenciaManager.contar()));
     }
 
     private void limpiarFiltros() {
@@ -642,23 +676,24 @@ LocalDate fechaFin = dateFin.getDate()
 
     private String formatearHoras(BigDecimal horasDecimal) {
 
-    if (horasDecimal == null || horasDecimal.compareTo(BigDecimal.ZERO) == 0) {
-        return "00:00";
+        if (horasDecimal == null || horasDecimal.compareTo(BigDecimal.ZERO) == 0) {
+            return "00:00";
+        }
+
+        long totalMinutos = horasDecimal
+                .multiply(BigDecimal.valueOf(60))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValue();
+
+        long horas = totalMinutos / 60;
+        long minutos = totalMinutos % 60;
+
+        return String.format("%02d:%02d", horas, minutos);
     }
 
-    long totalMinutos = horasDecimal
-            .multiply(BigDecimal.valueOf(60))
-            .setScale(0, RoundingMode.HALF_UP)
-            .longValue();
-
-    long horas = totalMinutos / 60;
-    long minutos = totalMinutos % 60;
-
-    return String.format("%02d:%02d", horas, minutos);
-}
-    
     // Clase interna para ComboItem
     private static class ComboItem {
+
         private int id;
         private String texto;
 
@@ -680,4 +715,5 @@ LocalDate fechaFin = dateFin.getDate()
             return texto;
         }
     }
+
 }

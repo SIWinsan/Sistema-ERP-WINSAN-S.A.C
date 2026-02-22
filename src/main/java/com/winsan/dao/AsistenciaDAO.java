@@ -336,6 +336,70 @@ public class AsistenciaDAO {
         }
     }
 
+    
+    public List<Asistencia> buscarAsistencia(Integer idTrabajador,
+        LocalDate fechaInicio,
+        LocalDate fechaFin,
+        String lugarTrabajo,String estado, int limit,int offset) throws SQLException{
+        List <Asistencia> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT * FROM asistencia WHERE fecha BETWEEN ? AND ?");
+        
+        List<Object> parametros = new ArrayList<>();
+        
+        parametros.add(Date.valueOf(fechaInicio));
+        parametros.add(Date.valueOf(fechaFin));
+        
+     
+        
+            if(idTrabajador != null && idTrabajador != 0){
+                sql.append(" AND id_trabajador = ?");
+                parametros.add(idTrabajador);
+            }
+            
+            if(lugarTrabajo !=null && !lugarTrabajo.equalsIgnoreCase("TODOS")){
+                sql.append(" AND lugar_trabajo = ?");
+                parametros.add(lugarTrabajo);
+                
+            }
+            
+            if((estado != null && !estado.isBlank()) || !estado.equalsIgnoreCase("TODOS")){
+                if(estado.equalsIgnoreCase("PENDIENTE")){
+                    sql.append(" AND hora_salida IS NULL");
+                    
+                }else if(estado.equalsIgnoreCase("COMPLETO")){
+                    sql.append(" AND hora_salida IS NOT NULL");
+                   
+                }
+            }
+            
+            
+            sql.append(" ORDER BY fecha DESC");
+            sql.append("  LIMIT ?, ?");
+            
+            parametros.add(offset);
+            parametros.add(limit);
+            try(Connection conn = dbConnection.getConnection()){
+                
+                
+                PreparedStatement stmt = conn.prepareStatement(sql.toString());
+                
+                for(int i = 0; i <parametros.size(); i++){
+                    stmt.setObject(i+1, parametros.get(i));
+                }
+                
+                try(ResultSet rs = stmt.executeQuery()){
+                    while(rs.next()){
+                    lista.add(mapearResultSet(rs));
+                    }
+                }
+        }catch(SQLException e){
+            Logger.error("[DAO] Error al buscar asistencia flexible en la base de datos: " + e.getMessage());
+        }
+            return lista;
+    }
+    
+    
+    
     /**
      * Mapea un ResultSet a un objeto Asistencia.
      * @param rs ResultSet de la consulta
@@ -362,6 +426,26 @@ public class AsistenciaDAO {
         asistencia.setEsFeriadoDomingo(rs.getBoolean("es_feriado_domingo"));
         
         return asistencia;
+    }
+    
+    
+    public int contar() throws SQLException{
+        String sql  = "SELECT COUNT(*) FROM asistencia";
+        try(Connection conn = dbConnection.getConnection()){
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            
+            ResultSet rs = stmt.executeQuery();
+            
+            if(rs.next()){
+                int rsr = rs.getInt(1);
+                 return rsr;
+            }
+           
+           
+        }catch(SQLException ex){
+            Logger.error("[DAO] Error al contar el numero de asistencias en la base de datos: " + ex.getMessage());
+        }
+        return 0;
     }
 }
 
