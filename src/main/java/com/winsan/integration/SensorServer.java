@@ -4,7 +4,8 @@ import com.winsan.dao.AsistenciaDAO;
 import com.winsan.dao.TrabajadorDAO;
 import com.winsan.model.Asistencia;
 import com.winsan.model.Trabajador;
-
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import com.sun.net.httpserver.HttpServer;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -27,6 +28,12 @@ public class SensorServer {
         this.trabajadorDAO = new TrabajadorDAO();
         this.asistenciaDAO = new AsistenciaDAO();
         this.startTime = System.currentTimeMillis();
+    }
+
+    private void log(String mensaje) {
+        String fechaHora = LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        System.out.println("[" + fechaHora + "] " + mensaje);
     }
 
     public void start() throws Exception {
@@ -105,14 +112,14 @@ public class SensorServer {
         });
 
         server.start();
-        System.out.println("Servidor escuchando en http://0.0.0.0:" + PUERTO + "/evento");
+        log("Servidor escuchando en http://0.0.0.0:" + PUERTO + "/evento");
     }
 
     private void procesarAsistencia(int devicePersonId, OffsetDateTime eventTime) {
         // 1️⃣ Buscar trabajador por device_person_id
         Trabajador trabajador = trabajadorDAO.buscarPorDevicePersonId(devicePersonId);
         if (trabajador == null) {
-            System.out.println("⚠ Trabajador no encontrado en BD para devicePersonId=" + devicePersonId);
+            log("⚠ Trabajador no encontrado en BD para devicePersonId=" + devicePersonId);
             return;
         }
 
@@ -136,12 +143,12 @@ public class SensorServer {
             nueva.setHorasExtras35(BigDecimal.ZERO);
             nueva.setEsFeriadoDomingo(false);
             asistenciaDAO.insertar(nueva);
-            System.out.println("✅ ENTRADA registrada para " + trabajador.getNombres());
+            log("✅ ENTRADA registrada para " + trabajador.getNombres());
         } else if (asistencia.getHoraSalida() == null) {
             // Registrar SALIDA
             asistencia.setHoraSalida(hora);
             asistenciaDAO.actualizar(asistencia);
-            System.out.println("✅ SALIDA registrada para " + trabajador.getNombres());
+            log("✅ SALIDA registrada para " + trabajador.getNombres());
         } else {
             // Nuevo turno
             Asistencia nueva = new Asistencia();
@@ -155,7 +162,7 @@ public class SensorServer {
             nueva.setHorasExtras35(BigDecimal.ZERO);
             nueva.setEsFeriadoDomingo(false);
             asistenciaDAO.insertar(nueva);
-            System.out.println("✅ NUEVA ENTRADA registrada para " + trabajador.getNombres());
+            log("✅ NUEVA ENTRADA registrada para " + trabajador.getNombres());
         }
     }
 

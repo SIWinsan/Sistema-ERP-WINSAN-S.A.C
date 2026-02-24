@@ -29,7 +29,7 @@ public class BackupDaoGenerator {
             // Ruta absoluta de mysqldump
             String mysqldump = "\"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe\"";
 
-            String comando = mysqldump + " -u usuario1 -p123 winsan_db";
+            String comando = mysqldump + " -u root -pNesch0811? winsan_2026_prod";
 
             Process p = Runtime.getRuntime().exec(comando);
 
