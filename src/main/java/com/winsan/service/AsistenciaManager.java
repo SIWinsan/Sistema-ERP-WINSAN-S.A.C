@@ -333,4 +333,8 @@ public class AsistenciaManager {
         return asistenciaDAO.contar();
     }
     
+    public boolean actualizacionFlexible(Asistencia asistencia) throws SQLException{
+        return asistenciaDAO.actualizacionFlexible(asistencia);
+    }
+    
 }

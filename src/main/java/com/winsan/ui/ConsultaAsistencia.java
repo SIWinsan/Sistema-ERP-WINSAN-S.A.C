@@ -17,6 +17,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import com.toedter.calendar.JDateChooser;
 import java.sql.SQLException;
+import java.time.LocalTime;
 import java.util.Date;
 
 public class ConsultaAsistencia extends javax.swing.JFrame {
@@ -165,6 +166,11 @@ private JLabel lblPagina;
         btnGuardar.addActionListener(e -> {
             asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
             asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
+            LocalTime horaIngreso = LocalTime.parse(ingresoStr);
+            asistencia.setHoraIngreso(horaIngreso);
+            LocalTime horaSalida = LocalTime.parse(salidaStr);
+            asistencia.setHoraSalida(horaSalida);
+            asistenciaManager.actualizarAsistencia(asistencia);
             if (asistenciaManager.actualizarAsistencia(asistencia)) {
                 JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
                 buscarAsistencias();

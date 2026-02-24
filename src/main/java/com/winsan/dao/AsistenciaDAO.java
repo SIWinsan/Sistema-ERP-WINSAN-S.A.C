@@ -447,5 +447,47 @@ public class AsistenciaDAO {
         }
         return 0;
     }
-}
+    
+    public boolean actualizacionFlexible(Asistencia asistencia) throws SQLException{
+        
+        StringBuilder sql = new StringBuilder("UPDATE asistencia SET lugar_trabajo = ?,detalle_labor = ?");
+        List <Object> parametros = new ArrayList<>();
+        
+        parametros.add(asistencia.getLugarTrabajo());
+        parametros.add(asistencia.getDetalleLabor());
+        
+        if(asistencia.getHoraIngreso() != null ){
+            parametros.add(asistencia.getHoraIngreso());
+            sql.append(",hora_ingreso = ?");
+        }
+        
+         if(asistencia.getHoraSalida()!= null ){
+            parametros.add(asistencia.getHoraIngreso());
+            sql.append(",hora_ingreso = ?");
+        }
+         
+         sql.append("WHERE id_asistnecia = ?");
+         
+         parametros.add(asistencia.getIdAsistencia());
+         
+         
+         
+        
+        
+        try(Connection conn = dbConnection.getConnection()){
+           PreparedStatement stmt = conn.prepareStatement(sql.toString());
+           
+           for(int i = 0; i < parametros.size(); i++){
+               stmt.setObject(i+1, parametros.get(i));
+           }
+           
+           return stmt.executeUpdate() > 0;
+        }catch(SQLException ex){
+            Logger.error("[DAO] Erro al actualizar de manera felxible la asistencia del trabajador: "  + ex.getMessage());
+        }
+        return false;
+        }
+        
+    }
+
 

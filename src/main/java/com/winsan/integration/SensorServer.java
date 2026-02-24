@@ -149,7 +149,9 @@ public class SensorServer {
             asistencia.setHoraSalida(hora);
             asistenciaDAO.actualizar(asistencia);
             log("✅ SALIDA registrada para " + trabajador.getNombres());
-        } else {
+            
+           
+        } /*else {
             // Nuevo turno
             Asistencia nueva = new Asistencia();
             nueva.setIdTrabajador(idTrabajador);
@@ -163,8 +165,9 @@ public class SensorServer {
             nueva.setEsFeriadoDomingo(false);
             asistenciaDAO.insertar(nueva);
             log("✅ NUEVA ENTRADA registrada para " + trabajador.getNombres());
-        }
-    }
+        }*/
+
+}
 
     public static void main(String[] args) throws Exception {
         new SensorServer().start();
