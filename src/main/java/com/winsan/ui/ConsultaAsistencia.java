@@ -19,6 +19,8 @@ import com.toedter.calendar.JDateChooser;
 import java.sql.SQLException;
 import java.time.LocalTime;
 import java.util.Date;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class ConsultaAsistencia extends javax.swing.JFrame {
 
@@ -163,23 +165,35 @@ private JLabel lblPagina;
         dialog.add(buttonPanel, BorderLayout.SOUTH);
 
         // -------------------- Acciones botones --------------------
-        btnGuardar.addActionListener(e -> {
-            asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
-            asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
-            LocalTime horaIngreso = LocalTime.parse(ingresoStr);
-            asistencia.setHoraIngreso(horaIngreso);
-            LocalTime horaSalida = LocalTime.parse(salidaStr);
-            asistencia.setHoraSalida(horaSalida);
-            asistenciaManager.actualizarAsistencia(asistencia);
-            if (asistenciaManager.actualizarAsistencia(asistencia)) {
-                JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
-                buscarAsistencias();
-                dialog.dispose();
-            } else {
-                JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
-            }
-        });
+       btnGuardar.addActionListener(e -> {
+    try {
+        // Actualizar detalle y lugar
+        asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
+        asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
 
+        // 🔥 Leer horas desde los JTextField editados
+        String nuevaHoraIngresoStr = txtCampos[2].getText().trim();
+        String nuevaHoraSalidaStr = txtCampos[3].getText().trim();
+
+        LocalTime nuevaHoraIngreso = LocalTime.parse(nuevaHoraIngresoStr);
+        LocalTime nuevaHoraSalida = LocalTime.parse(nuevaHoraSalidaStr);
+
+        asistencia.setHoraIngreso(nuevaHoraIngreso);
+        asistencia.setHoraSalida(nuevaHoraSalida);
+
+        if (asistenciaManager.actualizacionFlexible(asistencia)) {
+            JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
+            buscarAsistencias();
+            dialog.dispose();
+        } else {
+            JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
+        }
+
+    } catch (Exception ex) {
+        JOptionPane.showMessageDialog(dialog, 
+            "⚠ Error en formato de hora. Use HH:mm (Ej: 08:30)");
+    }
+});
         btnEditarMas.addActionListener(e -> {
             int confirmar = JOptionPane.showConfirmDialog(dialog,
                     "¿Desea habilitar la edición de todos los campos?",
@@ -189,6 +203,7 @@ private JLabel lblPagina;
             if (confirmar == JOptionPane.YES_OPTION) {
                 for (JTextField txt : txtCampos) {
                     txt.setEditable(true);
+             
                 }
                 JOptionPane.showMessageDialog(dialog,
                         "Ahora puede editar todos los campos. Recuerde guardar los cambios al salir.");

@@ -462,11 +462,11 @@ public class AsistenciaDAO {
         }
         
          if(asistencia.getHoraSalida()!= null ){
-            parametros.add(asistencia.getHoraIngreso());
-            sql.append(",hora_ingreso = ?");
+            parametros.add(asistencia.getHoraSalida());
+            sql.append(",hora_salida = ?");
         }
          
-         sql.append("WHERE id_asistnecia = ?");
+         sql.append("WHERE id_asistencia = ?");
          
          parametros.add(asistencia.getIdAsistencia());
          
