@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.math.BigDecimal;
 import org.json.JSONObject;
+import com.winsan.service.AsistenciaManager;
 
 public class SensorServer {
 
@@ -23,11 +24,13 @@ public class SensorServer {
     private final TrabajadorDAO trabajadorDAO;
     private final AsistenciaDAO asistenciaDAO;
     private final long startTime; // Para ignorar eventos iniciales
+    private final AsistenciaManager manager;
 
     public SensorServer() {
         this.trabajadorDAO = new TrabajadorDAO();
         this.asistenciaDAO = new AsistenciaDAO();
         this.startTime = System.currentTimeMillis();
+        this.manager = new AsistenciaManager();
     }
 
     private void log(String mensaje) {
@@ -147,11 +150,34 @@ public class SensorServer {
         } else if (asistencia.getHoraSalida() == null) {
             // Registrar SALIDA
             asistencia.setHoraSalida(hora);
+       /*     LocalTime ingreso = asistencia.getHoraIngreso();
+            long minutos = java.time.Duration.between(asistencia.getHoraSalida(), ingreso).toMinutes();
+            
+            
+            BigDecimal horas = new BigDecimal(minutos).divide(new BigDecimal(60), 2, java.math.RoundingMode.HALF_UP);
+            
+            if (horas.compareTo(BigDecimal.valueOf(8)) > 0) {
+                asistencia.setHorasTrabajadas(BigDecimal.valueOf(8));
+                BigDecimal horas_extra = horas.subtract(BigDecimal.valueOf(8));
+                if (horas_extra.compareTo(BigDecimal.TWO) <= 0) {
+                    asistencia.setHorasExtras25(horas_extra);
+                } else {
+                    asistencia.setHorasExtras25(BigDecimal.TWO);
+                    asistencia.setHorasExtras35(horas_extra.subtract(BigDecimal.TWO));
+                }
+
+            }else {
+                asistencia.setHorasTrabajadas(horas);
+            } 
+                
+            }
+*/
             asistenciaDAO.actualizar(asistencia);
             log("✅ SALIDA registrada para " + trabajador.getNombres());
-            
-           
-        } /*else {
+
+        }
+         } 
+        /*else {
             // Nuevo turno
             Asistencia nueva = new Asistencia();
             nueva.setIdTrabajador(idTrabajador);
@@ -167,9 +193,10 @@ public class SensorServer {
             log("✅ NUEVA ENTRADA registrada para " + trabajador.getNombres());
         }*/
 
-}
+    
 
-    public static void main(String[] args) throws Exception {
+  public static void main(String[] args) throws Exception {
         new SensorServer().start();
     }
 }
+  

@@ -49,8 +49,8 @@ public class DatabaseConnection {
                 // Configuración por defecto si no existe el archivo
                 this.url = "jdbc:mysql://localhost:3306/winsan_db(2026)?useSSL=false&allowPublicKeyRetrieval=true";
 
-                this.username = "root";
-                this.password = "Nesch0811?";
+                this.username = "winsan_app";
+                this.password = "WINSAN#DB#0811#";
                 return;
             }
             props.load(input);
@@ -62,8 +62,8 @@ public class DatabaseConnection {
             // Configuración por defecto en caso de error
             this.url = "jdbc:mysql://localhost:3306/winsan_db(2026)?useSSL=false&allowPublicKeyRetrieval=true";
 
-            this.username = "root";
-            this.password = "Nesch0811?";
+            this.username = "winsan_app";
+            this.password = "WINSAN#DB#0811#?";
         }
     }
 

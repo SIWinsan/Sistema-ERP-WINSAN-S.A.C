@@ -140,7 +140,7 @@ public class AsistenciaManager {
                 BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
 
                 // Aplicar límite de horas extras según lugar de trabajo
-                int maxHorasExtras = "Backus".equals(asistencia.getLugarTrabajo())
+                int maxHorasExtras = "Backus".equalsIgnoreCase(asistencia.getLugarTrabajo())
                         ? MAX_HORAS_EXTRAS_BACKUS : MAX_HORAS_EXTRAS_GENERAL;
 
                 if (horasExtrasTotal.compareTo(new BigDecimal(maxHorasExtras)) > 0) {

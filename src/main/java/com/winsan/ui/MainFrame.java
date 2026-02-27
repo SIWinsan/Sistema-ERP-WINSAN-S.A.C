@@ -584,14 +584,21 @@ public class MainFrame extends JFrame {
         btnProveedorForm.addActionListener(e -> abrirProveedorForm());
         btnEvaluacionProveedorForm.addActionListener(e -> abrirEvaluacionProveedorForm());
     }
+public static void main(String[] args) {
+    SwingUtilities.invokeLater(() -> {
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
+        LoginDIalog login = new LoginDIalog(null);
+        login.setVisible(true);
+
+        if (login.isAutenticado()) {
             MainFrame frame = new MainFrame();
             frame.setVisible(true);
-        });
-    }
+        } else {
+            System.exit(0);
+        }
 
+    });
+}
     private void abrirDefense() {
         SwingUtilities.invokeLater(() -> {
             DefenseForm defenseForm = new DefenseForm();
