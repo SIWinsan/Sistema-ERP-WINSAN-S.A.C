@@ -33,8 +33,8 @@ public class AsistenciaManager {
     private static final BigDecimal PORCENTAJE_EXTRA_25 = new BigDecimal("1.25");
     private static final BigDecimal PORCENTAJE_EXTRA_35 = new BigDecimal("1.35");
     private static final BigDecimal PORCENTAJE_FERIADO_DOMINGO = new BigDecimal("2.00");
-    private static final int MAX_HORAS_EXTRAS_GENERAL = 8;
-    private static final int MAX_HORAS_EXTRAS_BACKUS = 4;
+    private static final int MAX_HORAS_EXTRAS_GENERAL = 48;
+    private static final int MAX_HORAS_EXTRAS_BACKUS = 48;       
 
     public AsistenciaManager() {
         this.asistenciaDAO = new AsistenciaDAO();
