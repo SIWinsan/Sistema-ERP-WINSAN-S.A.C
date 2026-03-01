@@ -19,6 +19,7 @@ public class Asistencia {
     private BigDecimal horasTrabajadas;
     private BigDecimal horasExtras25;
     private BigDecimal horasExtras35;
+    private BigDecimal dobleTurno;
     private boolean esFeriadoDomingo;
     private int idPagoHoras;
 
@@ -36,6 +37,8 @@ public class Asistencia {
         this.horasTrabajadas = BigDecimal.ZERO;
         this.horasExtras25 = BigDecimal.ZERO;
         this.horasExtras35 = BigDecimal.ZERO;
+        this.dobleTurno= BigDecimal.ZERO;
+        
     }
 
     // Getters y Setters
@@ -43,6 +46,24 @@ public class Asistencia {
         return idAsistencia;
     }
 
+    public BigDecimal getDobleTurno() {
+        return dobleTurno;
+    }
+
+    public void setDobleTurno(BigDecimal dobleTurno) {
+        this.dobleTurno = dobleTurno;
+    }
+
+    public int getIdPagoHoras() {
+        return idPagoHoras;
+    }
+
+    public void setIdPagoHoras(int idPagoHoras) {
+        this.idPagoHoras = idPagoHoras;
+    }
+
+     
+    
     public void setIdAsistencia(int idAsistencia) {
         this.idAsistencia = idAsistencia;
     }

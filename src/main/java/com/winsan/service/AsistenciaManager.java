@@ -32,6 +32,7 @@ public class AsistenciaManager {
     private static final BigDecimal HORAS_JORNADA_NORMAL = new BigDecimal("8.00");
     private static final BigDecimal PORCENTAJE_EXTRA_25 = new BigDecimal("1.25");
     private static final BigDecimal PORCENTAJE_EXTRA_35 = new BigDecimal("1.35");
+    private static final BigDecimal PORCENTAJE_EXTRA_DOBLE = new BigDecimal("2.00");
     private static final BigDecimal PORCENTAJE_FERIADO_DOMINGO = new BigDecimal("2.00");
     private static final int MAX_HORAS_EXTRAS_GENERAL = 48;
     private static final int MAX_HORAS_EXTRAS_BACKUS = 48;       
@@ -125,39 +126,48 @@ public class AsistenciaManager {
             // En feriados y domingos, todas las horas se pagan al doble
             asistencia.setHorasTrabajadas(BigDecimal.ZERO);
             asistencia.setHorasExtras25(BigDecimal.ZERO);
-            asistencia.setHorasExtras35(horasTotal);
-        } else {
+            asistencia.setDobleTurno(horasTotal);
+                    } else {
             // Calcular horas normales y extras
             if (horasTotal.compareTo(HORAS_JORNADA_NORMAL) <= 0) {
                 // Solo horas normales
                 asistencia.setHorasTrabajadas(horasTotal);
                 asistencia.setHorasExtras25(BigDecimal.ZERO);
                 asistencia.setHorasExtras35(BigDecimal.ZERO);
+                
             } else {
                 // Hay horas extras
                 asistencia.setHorasTrabajadas(HORAS_JORNADA_NORMAL);
 
-                BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
+               BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
 
-                // Aplicar límite de horas extras según lugar de trabajo
-                int maxHorasExtras = "Backus".equalsIgnoreCase(asistencia.getLugarTrabajo())
-                        ? MAX_HORAS_EXTRAS_BACKUS : MAX_HORAS_EXTRAS_GENERAL;
+if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
 
-                if (horasExtrasTotal.compareTo(new BigDecimal(maxHorasExtras)) > 0) {
-                    horasExtrasTotal = new BigDecimal(maxHorasExtras);
-                }
+    // --- HE 25% (máximo 2 horas)
+    BigDecimal horas25 = horasExtrasTotal.min(new BigDecimal("2"));
+    asistencia.setHorasExtras25(horas25);
 
-                // Distribuir horas extras: primeras 2 al 25%, resto al 35%
-                if (horasExtrasTotal.compareTo(new BigDecimal("2")) <= 0) {
-                    asistencia.setHorasExtras25(horasExtrasTotal);
-                    asistencia.setHorasExtras35(BigDecimal.ZERO);
-                } else {
-                    asistencia.setHorasExtras25(new BigDecimal("2"));
-                    asistencia.setHorasExtras35(horasExtrasTotal.subtract(new BigDecimal("2")));
-                }
+    BigDecimal restante = horasExtrasTotal.subtract(horas25);
+
+    // --- HE 35% (máximo 6 horas)
+    BigDecimal horas35 = restante.min(new BigDecimal("6"));
+    asistencia.setHorasExtras35(horas35);
+
+    restante = restante.subtract(horas35);
+
+    // --- Doble turno (todo lo que quede)
+    if (restante.compareTo(BigDecimal.ZERO) > 0) {
+        asistencia.setDobleTurno(restante);
+    } else {
+        asistencia.setDobleTurno(BigDecimal.ZERO);
+    }
+}
+
+                
             }
         }
     }
+    
 
     /**
      * Calcula el pago por día trabajado.
@@ -194,7 +204,9 @@ public class AsistenciaManager {
                     .multiply(sueldoBaseDiario)
                     .multiply(PORCENTAJE_EXTRA_35);
 
-            pagoTotal = pagoHorasNormales.add(pagoExtras25).add(pagoExtras35);
+            BigDecimal dobleTurno = asistencia.getDobleTurno().divide(HORAS_JORNADA_NORMAL,4,RoundingMode.HALF_UP).
+                    multiply(sueldoBaseDiario).multiply(PORCENTAJE_FERIADO_DOMINGO);
+            pagoTotal = pagoHorasNormales.add(pagoExtras25).add(pagoExtras35).add(dobleTurno);
         }
 
         return pagoTotal.setScale(2, RoundingMode.HALF_UP);

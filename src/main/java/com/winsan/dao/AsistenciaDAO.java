@@ -27,8 +27,8 @@ public class AsistenciaDAO {
      */
     public int insertar(Asistencia asistencia) {
         String sql = "INSERT INTO Asistencia (id_trabajador, fecha, hora_ingreso, hora_salida, lugar_trabajo, " +
-                     "detalle_labor, horas_trabajadas, horas_extras_25, horas_extras_35, es_feriado_domingo) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                     "detalle_labor, horas_trabajadas, horas_extras_25, horas_extras_35, es_feriado_domingo, doble_Turno) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -43,6 +43,7 @@ public class AsistenciaDAO {
             stmt.setBigDecimal(8, asistencia.getHorasExtras25());
             stmt.setBigDecimal(9, asistencia.getHorasExtras35());
             stmt.setBoolean(10, asistencia.isEsFeriadoDomingo());
+            stmt.setBigDecimal(11, asistencia.getDobleTurno());
             
             int affectedRows = stmt.executeUpdate();
             
@@ -67,7 +68,7 @@ public class AsistenciaDAO {
      * @return Objeto Asistencia o null si no se encuentra
      */
     public Asistencia buscarPorId(int id) {
-        String sql = "SELECT * FROM Asistencia WHERE id_asistencia = ?";
+        String sql = "SELECT * FROM Asistencia WHERE id_asistencia = ? ORDER BY id_asistencia DESC";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -274,7 +275,7 @@ public class AsistenciaDAO {
     public boolean actualizar(Asistencia asistencia) {
         String sql = "UPDATE Asistencia SET id_trabajador = ?, fecha = ?, hora_ingreso = ?, hora_salida = ?, " +
                      "lugar_trabajo = ?, detalle_labor = ?, horas_trabajadas = ?, horas_extras_25 = ?, " +
-                     "horas_extras_35 = ?, es_feriado_domingo = ? WHERE id_asistencia = ?";
+                     "horas_extras_35 = ?, es_feriado_domingo = ?, doble_Turno = ? WHERE id_asistencia = ?";
         
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -289,7 +290,8 @@ public class AsistenciaDAO {
             stmt.setBigDecimal(8, asistencia.getHorasExtras25());
             stmt.setBigDecimal(9, asistencia.getHorasExtras35());
             stmt.setBoolean(10, asistencia.isEsFeriadoDomingo());
-            stmt.setInt(11, asistencia.getIdAsistencia());
+            stmt.setBigDecimal(11, asistencia.getDobleTurno());
+            stmt.setInt(12, asistencia.getIdAsistencia());
             
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -424,6 +426,7 @@ public class AsistenciaDAO {
         asistencia.setHorasExtras25(rs.getBigDecimal("horas_extras_25"));
         asistencia.setHorasExtras35(rs.getBigDecimal("horas_extras_35"));
         asistencia.setEsFeriadoDomingo(rs.getBoolean("es_feriado_domingo"));
+        asistencia.setDobleTurno(rs.getBigDecimal("doble_Turno"));
         
         return asistencia;
     }
@@ -466,14 +469,10 @@ public class AsistenciaDAO {
             sql.append(",hora_salida = ?");
         }
          
-         sql.append("WHERE id_asistencia = ?");
+         sql.append(" WHERE id_asistencia = ?");
          
          parametros.add(asistencia.getIdAsistencia());
          
-         
-         
-        
-        
         try(Connection conn = dbConnection.getConnection()){
            PreparedStatement stmt = conn.prepareStatement(sql.toString());
            
