@@ -140,7 +140,7 @@ public class ReporteManager {
             // Encabezados
             Row headerRow = sheet.createRow(2);
             String[] headers = {"Fecha", "DNI", "Trabajador", "Cargo", "Hora Ingreso",
-                    "Hora Salida", "Lugar", "Horas Trabajadas", "Horas Extras 25%",
+                    "Hora Salida", "Lugar", "Detalle Labor","Horas Trabajadas", "Horas Extras 25%",
                     "Horas Extras 35%", "Total Horas Extras", "Feriado/Domingo"};
 
             for (int i = 0; i < headers.length; i++) {
@@ -170,15 +170,16 @@ public class ReporteManager {
                     row.createCell(5).setCellValue(asistencia.getHoraSalida() != null ?
                             asistencia.getHoraSalida().format(timeFormatter) : "No registrada");
                     row.createCell(6).setCellValue(asistencia.getLugarTrabajo() != null ? asistencia.getLugarTrabajo() : "");
-                    row.createCell(7).setCellValue(asistencia.getHorasTrabajadas() != null ?
+                    row.createCell(7).setCellValue(asistencia.getDetalleLabor()!= null ? asistencia.getDetalleLabor() : "");
+                    row.createCell(8).setCellValue(asistencia.getHorasTrabajadas() != null ?
                             asistencia.getHorasTrabajadas().doubleValue() : 0);
-                    row.createCell(8).setCellValue(asistencia.getHorasExtras25() != null ?
+                    row.createCell(9).setCellValue(asistencia.getHorasExtras25() != null ?
                             asistencia.getHorasExtras25().doubleValue() : 0);
-                    row.createCell(9).setCellValue(asistencia.getHorasExtras35() != null ?
+                    row.createCell(10).setCellValue(asistencia.getHorasExtras35() != null ?
                             asistencia.getHorasExtras35().doubleValue() : 0);
-                    row.createCell(10).setCellValue(asistencia.getTotalHorasExtras() != null ?
+                    row.createCell(11).setCellValue(asistencia.getTotalHorasExtras() != null ?
                             asistencia.getTotalHorasExtras().doubleValue() : 0);
-                    row.createCell(11).setCellValue(asistencia.isEsFeriadoDomingo() ? "Sí" : "No");
+                    row.createCell(12).setCellValue(asistencia.isEsFeriadoDomingo() ? "Sí" : "No");
                 }
             }
 
