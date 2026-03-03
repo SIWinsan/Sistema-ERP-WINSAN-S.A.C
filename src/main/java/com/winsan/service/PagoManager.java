@@ -60,10 +60,10 @@ public class PagoManager {
         t.asistencias = asistencias;
 
         for (Asistencia a : asistencias) {
-            if (a.getHoraSalida() != null) {
+            if (a.getHora_Salida() != null) {
                 BigDecimal pagoDiario = asistenciaManager.calcularPagoDiario(a, trabajador.getSueldoBase());
                 if (pagoDiario != null) {
-                    BigDecimal valor_redondeado = (t.sueldoNeto.add(pagoDiario)).setScale(0,RoundingMode.HALF_UP);
+                    BigDecimal valor_redondeado = (t.sueldoNeto.add(pagoDiario)).setScale(0, RoundingMode.HALF_UP);
                     t.sueldoNeto = valor_redondeado;
                 }
             }
@@ -109,11 +109,10 @@ public class PagoManager {
             pago.setCts(BigDecimal.ZERO);
         }
         boolean validarGrati = pagoDAO.verificarGratificacion(idTrabajador, String.format("%d/%d", mes, año));
-        if( !validarGrati && (mes == Month.JULY.getValue() || mes == Month.DECEMBER.getValue())) {
+        if (!validarGrati && (mes == Month.JULY.getValue() || mes == Month.DECEMBER.getValue())) {
             BigDecimal sueldoPromedio = calcularSueldoMensual(idTrabajador, LocalDate.now());
             pago.setGratificaciones(calcularGratificacion(trabajador, sueldoPromedio));
 
-           
         }
 
         BigDecimal sueldoNeto = t.sueldoNeto.add(pago.getSueldoNeto());
@@ -135,13 +134,13 @@ public class PagoManager {
         BigDecimal pagoV = pagoDAO.pagoTrabajador(idTrabajador);
         Pago pago = null;
         System.out.println("PagoV: " + pagoV);
-       
+
         if (pagoDAO.verificarVacacionesPorTrabajador(idTrabajador, String.format("%d/%d", mes, año))) {
-            
+
             System.out.println("No tiene paga de vacaiones");
-            
+
             BigDecimal vacacionesCompletas = pagoV.multiply(BigDecimal.valueOf(20));
-            pago = new Pago(idTrabajador, String.format("%d/%d", mes, año), LocalDate.now(),BigDecimal.ZERO, vacacionesCompletas, "Vacaciones");
+            pago = new Pago(idTrabajador, String.format("%d/%d", mes, año), LocalDate.now(), BigDecimal.ZERO, vacacionesCompletas, "Vacaciones");
             System.out.println("Pago de vacaciones completas: " + vacacionesCompletas);
         } else {
             System.out.println("Error al hacer el pago de vacaciones o ya hay vacaciones pagadas este mes");
@@ -182,11 +181,11 @@ public class PagoManager {
         }
 
         boolean validarGrati = pagoDAO.verificarGratificacion(idTrabajador, String.format("%d/%d", mes, año));
-        if( !validarGrati && (mes == Month.JULY.getValue() || mes == Month.DECEMBER.getValue())) {
+        if (!validarGrati && (mes == Month.JULY.getValue() || mes == Month.DECEMBER.getValue())) {
             BigDecimal sueldoPromedio = calcularSueldoMensual(idTrabajador, LocalDate.now());
             pago.setGratificaciones(calcularGratificacion(trabajador, sueldoPromedio));
 
-    }
+        }
 
         // Dentro de tu método registrarPagoReal(
         return pago;
@@ -297,7 +296,7 @@ public class PagoManager {
 
         BigDecimal sueldoProporcional = BigDecimal.ZERO;
         for (Asistencia a : asistenciasMes) {
-            if (a.getHoraSalida() != null) {
+            if (a.getHora_Salida() != null) {
                 BigDecimal pagoDiario = asistenciaManager.calcularPagoDiario(a, trabajador.getSueldoBase());
                 sueldoProporcional = sueldoProporcional.add(pagoDiario);
             }
@@ -437,10 +436,18 @@ public class PagoManager {
             //Aqui agarra en base a todo lo que se ha traido arriba con ese metodo, aqui esta mas filtrado ya q arriba esta con fechas de fin o inicio
 
             for (Asistencia a : asistencias) {
-                if (a.getHoraIngreso() != null && a.getHoraSalida() != null) {
-                    long horasTrabajadas = Duration.between(a.getHoraIngreso(), a.getHoraSalida()).toHours();
+                if (a.getHora_ingreso() != null && a.getHora_Salida() != null) {
+                    long minutos = Duration
+                            .between(a.getHora_ingreso(), a.getHora_Salida())
+                            .toMinutes();
+
+                    BigDecimal horasTrabajadas = new BigDecimal(minutos)
+                            .divide(new BigDecimal("60"), 2, RoundingMode.HALF_UP);
+
                     System.out.println("Horas trabajadas: " + horasTrabajadas);
-                    BigDecimal pagoDiario = t.getSueldoBase().multiply(new BigDecimal(horasTrabajadas)).divide(new BigDecimal(8), 2, RoundingMode.HALF_UP);
+                    BigDecimal pagoDiario = t.getSueldoBase()
+                            .multiply(horasTrabajadas)
+                            .divide(new BigDecimal("8"), 2, RoundingMode.HALF_UP);
                     System.out.println("PagoDiario: " + pagoDiario);
                     //en base de calculo de entrada a salida se calcula diariamente
                     totalMes = totalMes.add(pagoDiario);
@@ -473,45 +480,45 @@ public class PagoManager {
     }
 
     // 🔹 Registra el pago en BD (recibe Pago ya calculado)
-public int registrarPago(Pago pago) throws SQLException {
+    public int registrarPago(Pago pago) throws SQLException {
 
-    int idPago = pagoDAO.insertar(pago);
+        int idPago = pagoDAO.insertar(pago);
 
-    if (idPago == -1) {
-        LogHelper.log("Error: no se pudo insertar el pago, no se actualizarán deudas.");
-        return -1;
-    }
+        if (idPago == -1) {
+            LogHelper.log("Error: no se pudo insertar el pago, no se actualizarán deudas.");
+            return -1;
+        }
 
-    // 🔹 Obtener periodo desde el pago (MM/YYYY)
-    int mes = Integer.parseInt(pago.getPeriodo().split("/")[0]);
-    int anio = Integer.parseInt(pago.getPeriodo().split("/")[1]);
+        // 🔹 Obtener periodo desde el pago (MM/YYYY)
+        int mes = Integer.parseInt(pago.getPeriodo().split("/")[0]);
+        int anio = Integer.parseInt(pago.getPeriodo().split("/")[1]);
 
-    LocalDate fechaInicio = LocalDate.of(anio, mes, 1);
-    LocalDate fechaFin = fechaInicio.withDayOfMonth(fechaInicio.lengthOfMonth());
+        LocalDate fechaInicio = LocalDate.of(anio, mes, 1);
+        LocalDate fechaFin = fechaInicio.withDayOfMonth(fechaInicio.lengthOfMonth());
 
-    // 🔹 Marcar asistencias como pagadas
-    List<Asistencia> asistencias = asistenciaDAO.obtenerNoPagadas(
-        pago.getIdTrabajador(),
-        fechaInicio,
-        fechaFin
-    );
-    asistenciaDAO.marcarComoPagado(asistencias, idPago);
-
-    // 🔹 Marcar adelantos del período como PAGADO
-    List<Adelanto> adelantosAPagar =
-        adelantoDAO.obtenerDeudasPorPeriodoDescuento(
-            pago.getIdTrabajador(),
-            pago.getPeriodo()
+        // 🔹 Marcar asistencias como pagadas
+        List<Asistencia> asistencias = asistenciaDAO.obtenerNoPagadas(
+                pago.getIdTrabajador(),
+                fechaInicio,
+                fechaFin
         );
+        asistenciaDAO.marcarComoPagado(asistencias, idPago);
 
-    for (Adelanto a : adelantosAPagar) {
-        adelantoDAO.actualizarDeuda(a.getIdAdelanto(), "PAGADO");
+        // 🔹 Marcar adelantos del período como PAGADO
+        List<Adelanto> adelantosAPagar
+                = adelantoDAO.obtenerDeudasPorPeriodoDescuento(
+                        pago.getIdTrabajador(),
+                        pago.getPeriodo()
+                );
+
+        for (Adelanto a : adelantosAPagar) {
+            adelantoDAO.actualizarDeuda(a.getIdAdelanto(), "PAGADO");
+        }
+
+        LogHelper.log("Pago registrado correctamente. ID=" + idPago);
+
+        return idPago;
     }
-
-    LogHelper.log("Pago registrado correctamente. ID=" + idPago);
-
-    return idPago;
-}
 
     // 🔹 Lista préstamos activos (0 = todos)
     public List<Prestamo> listarPrestamos(int idTrabajador) {
@@ -546,7 +553,7 @@ public int registrarPago(Pago pago) throws SQLException {
     }
 
     public Prestamo obtenerDetallePrestamo(int idPrestamo) throws SQLException {
-    return prestamoDAO.obtenerDetalle(idPrestamo);
-}
+        return prestamoDAO.obtenerDetalle(idPrestamo);
+    }
 
 }

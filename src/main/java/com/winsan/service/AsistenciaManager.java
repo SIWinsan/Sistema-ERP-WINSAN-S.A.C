@@ -1,5 +1,6 @@
 package com.winsan.service;
 
+import com.sun.jna.platform.win32.Sspi.TimeStamp;
 import com.winsan.dao.AsistenciaDAO;
 import com.winsan.dao.TrabajadorDAO;
 import com.winsan.model.Asistencia;
@@ -8,9 +9,11 @@ import com.winsan.util.Logger;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Date;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -35,7 +38,7 @@ public class AsistenciaManager {
     private static final BigDecimal PORCENTAJE_EXTRA_DOBLE = new BigDecimal("2.00");
     private static final BigDecimal PORCENTAJE_FERIADO_DOMINGO = new BigDecimal("2.00");
     private static final int MAX_HORAS_EXTRAS_GENERAL = 48;
-    private static final int MAX_HORAS_EXTRAS_BACKUS = 48;       
+    private static final int MAX_HORAS_EXTRAS_BACKUS = 48;
 
     public AsistenciaManager() {
         this.asistenciaDAO = new AsistenciaDAO();
@@ -51,18 +54,18 @@ public class AsistenciaManager {
      * @param lugarTrabajo Lugar de trabajo (Backus o Taller)
      * @return ID de la asistencia creada, -1 si hay error
      */
-    public int registrarIngreso(int idTrabajador, LocalDate fecha, LocalTime horaIngreso, String lugarTrabajo) {
+    public int registrarIngreso(int idTrabajador, LocalDateTime fecha_hora_ingreso, String lugarTrabajo) {
         // Verificar si ya existe registro para este trabajador en esta fecha
-        Asistencia existente = asistenciaDAO.buscarPorTrabajadorYFecha(idTrabajador, fecha);
+        Asistencia existente = asistenciaDAO.buscarPorTrabajadorYFecha(idTrabajador, (fecha_hora_ingreso).toLocalDate());
         if (existente != null) {
             throw new IllegalStateException("Ya existe un registro de asistencia para este trabajador en la fecha especificada");
         }
 
         // Verificar si es feriado o domingo
-        boolean esFeriadoDomingo = esFeriadoODomingo(fecha);
+        boolean esFeriadoDomingo = esFeriadoODomingo((fecha_hora_ingreso).toLocalDate());
 
         // Crear nuevo registro de asistencia
-        Asistencia asistencia = new Asistencia(idTrabajador, fecha, horaIngreso, lugarTrabajo, esFeriadoDomingo);
+        Asistencia asistencia = new Asistencia(idTrabajador, fecha_hora_ingreso, lugarTrabajo, esFeriadoDomingo);
 
         return asistenciaDAO.insertar(asistencia);
     }
@@ -76,19 +79,19 @@ public class AsistenciaManager {
      * @param detalleLabor Detalle de la labor realizada
      * @return true si el registro fue exitoso
      */
-    public boolean registrarSalida(int idTrabajador, LocalDate fecha, LocalTime horaSalida, String detalleLabor) {
+    public boolean registrarSalida(int idTrabajador, LocalDateTime horaSalida, String detalleLabor) {
         // Buscar el registro de asistencia del día
-        Asistencia asistencia = asistenciaDAO.buscarPorTrabajadorYFecha(idTrabajador, fecha);
+        Asistencia asistencia = asistenciaDAO.buscarPorTrabajadorYFecha(idTrabajador, horaSalida.toLocalDate());
         if (asistencia == null) {
             throw new IllegalStateException("No se encontró registro de ingreso para este trabajador en la fecha especificada");
         }
 
-        if (asistencia.getHoraSalida() != null) {
+        if (asistencia.getHora_Salida() != null) {
             throw new IllegalStateException("Ya se registró la salida para este trabajador en la fecha especificada");
         }
 
         // Actualizar la asistencia con la hora de salida y detalle de labor
-        asistencia.setHoraSalida(horaSalida);
+        asistencia.setHora_Salida(horaSalida);
         asistencia.setDetalleLabor(detalleLabor);
 
         // Calcular horas trabajadas y horas extras
@@ -103,19 +106,23 @@ public class AsistenciaManager {
      * @param asistencia Objeto Asistencia a calcular
      */
     private void calcularHorasTrabajadas(Asistencia asistencia) {
-        LocalTime horaIngreso = asistencia.getHoraIngreso();
-        LocalTime horaSalida = asistencia.getHoraSalida();
+        LocalDateTime horaIngreso = (asistencia.getHora_ingreso());
+        LocalDateTime horaSalida = asistencia.getHora_Salida();
 
+        
         if (horaSalida == null) {
             return; // No se puede calcular sin hora de salida
         }
-
+        
+        
         // Calcular total de minutos trabajados
         long minutosTotal = ChronoUnit.MINUTES.between(horaIngreso, horaSalida);
-
         Logger.info("Minutos calculados: " + minutosTotal);
+        
+        LocalTime timeIngreso = horaIngreso.toLocalTime();
+        LocalTime timeSalida = horaSalida.toLocalTime();
         // Restar hora de almuerzo si corresponde
-        if (horaIngreso.isBefore(HORA_FIN_ALMUERZO) && horaSalida.isAfter(HORA_INICIO_ALMUERZO)) {
+        if (timeIngreso.isBefore(HORA_FIN_ALMUERZO) && timeSalida.isAfter(HORA_INICIO_ALMUERZO)) {
             minutosTotal -= 60; // Restar 1 hora de almuerzo
         }
 
@@ -127,47 +134,45 @@ public class AsistenciaManager {
             asistencia.setHorasTrabajadas(BigDecimal.ZERO);
             asistencia.setHorasExtras25(BigDecimal.ZERO);
             asistencia.setDobleTurno(horasTotal);
-                    } else {
+        } else {
             // Calcular horas normales y extras
             if (horasTotal.compareTo(HORAS_JORNADA_NORMAL) <= 0) {
                 // Solo horas normales
                 asistencia.setHorasTrabajadas(horasTotal);
                 asistencia.setHorasExtras25(BigDecimal.ZERO);
                 asistencia.setHorasExtras35(BigDecimal.ZERO);
-                
+
             } else {
                 // Hay horas extras
                 asistencia.setHorasTrabajadas(HORAS_JORNADA_NORMAL);
 
-               BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
+                BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
 
-if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
+                if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
 
-    // --- HE 25% (máximo 2 horas)
-    BigDecimal horas25 = horasExtrasTotal.min(new BigDecimal("2"));
-    asistencia.setHorasExtras25(horas25);
+                    // --- HE 25% (máximo 2 horas)
+                    BigDecimal horas25 = horasExtrasTotal.min(new BigDecimal("2"));
+                    asistencia.setHorasExtras25(horas25);
 
-    BigDecimal restante = horasExtrasTotal.subtract(horas25);
+                    BigDecimal restante = horasExtrasTotal.subtract(horas25);
 
-    // --- HE 35% (máximo 6 horas)
-    BigDecimal horas35 = restante.min(new BigDecimal("6"));
-    asistencia.setHorasExtras35(horas35);
+                    // --- HE 35% (máximo 6 horas)
+                    BigDecimal horas35 = restante.min(new BigDecimal("6"));
+                    asistencia.setHorasExtras35(horas35);
 
-    restante = restante.subtract(horas35);
+                    restante = restante.subtract(horas35);
 
-    // --- Doble turno (todo lo que quede)
-    if (restante.compareTo(BigDecimal.ZERO) > 0) {
-        asistencia.setDobleTurno(restante);
-    } else {
-        asistencia.setDobleTurno(BigDecimal.ZERO);
-    }
-}
+                    // --- Doble turno (todo lo que quede)
+                    if (restante.compareTo(BigDecimal.ZERO) > 0) {
+                        asistencia.setDobleTurno(restante);
+                    } else {
+                        asistencia.setDobleTurno(BigDecimal.ZERO);
+                    }
+                }
 
-                
             }
         }
     }
-    
 
     /**
      * Calcula el pago por día trabajado.
@@ -177,7 +182,7 @@ if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
      * @return Monto a pagar por el día
      */
     public BigDecimal calcularPagoDiario(Asistencia asistencia, BigDecimal sueldoBaseDiario) {
-        if (asistencia.getHoraSalida() == null) {
+        if (asistencia.getHora_Salida() == null) {
             return BigDecimal.ZERO; // No se puede calcular sin salida registrada
         }
 
@@ -204,7 +209,7 @@ if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
                     .multiply(sueldoBaseDiario)
                     .multiply(PORCENTAJE_EXTRA_35);
 
-            BigDecimal dobleTurno = asistencia.getDobleTurno().divide(HORAS_JORNADA_NORMAL,4,RoundingMode.HALF_UP).
+            BigDecimal dobleTurno = asistencia.getDobleTurno().divide(HORAS_JORNADA_NORMAL, 4, RoundingMode.HALF_UP).
                     multiply(sueldoBaseDiario).multiply(PORCENTAJE_FERIADO_DOMINGO);
             pagoTotal = pagoHorasNormales.add(pagoExtras25).add(pagoExtras35).add(dobleTurno);
         }
@@ -298,7 +303,7 @@ if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
      * @return true si la actualización fue exitosa
      */
     public boolean actualizarAsistencia(Asistencia asistencia) {
-        if (asistencia.getHoraSalida() != null) {
+        if (asistencia.getHora_Salida() != null) {
             calcularHorasTrabajadas(asistencia);
         }
         return asistenciaDAO.actualizar(asistencia);
@@ -334,19 +339,19 @@ if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
     }
 
     public List<Asistencia> buscarAsistencia(Integer idTrabajador,
-        LocalDate fechaInicio,
-        LocalDate fechaFin,
-        String lugarTrabajo,String estado, int limit,int offset) throws SQLException{
+            LocalDate fechaInicio,
+            LocalDate fechaFin,
+            String lugarTrabajo, String estado, int limit, int offset) throws SQLException {
         return asistenciaDAO.buscarAsistencia(idTrabajador, fechaInicio, fechaFin, lugarTrabajo, estado, limit, offset);
-        
+
     }
-    
-    public int contar() throws SQLException{
+
+    public int contar() throws SQLException {
         return asistenciaDAO.contar();
     }
-    
-    public boolean actualizacionFlexible(Asistencia asistencia) throws SQLException{
+
+    public boolean actualizacionFlexible(Asistencia asistencia) throws SQLException {
         return asistenciaDAO.actualizacionFlexible(asistencia);
     }
-    
+
 }

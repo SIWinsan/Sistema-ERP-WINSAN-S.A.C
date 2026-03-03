@@ -128,7 +128,7 @@ public class SensorServer {
 
         int idTrabajador = trabajador.getIdTrabajador();
         LocalDate fecha = eventTime.toLocalDate();
-        LocalTime hora = eventTime.toLocalTime();
+        LocalDateTime hora = eventTime.toLocalDateTime();
 
         // 2️⃣ Buscar asistencia del día
         Asistencia asistencia = asistenciaDAO.buscarPorTrabajadorYFecha(idTrabajador, fecha);
@@ -137,8 +137,7 @@ public class SensorServer {
             // Crear ENTRADA
             Asistencia nueva = new Asistencia();
             nueva.setIdTrabajador(idTrabajador);
-            nueva.setFecha(fecha);
-            nueva.setHoraIngreso(hora);
+            nueva.setHora_ingreso(hora);
             nueva.setLugarTrabajo("OFICINA");
             nueva.setDetalleLabor("Registro automático");
             nueva.setHorasTrabajadas(BigDecimal.ZERO);
@@ -147,11 +146,11 @@ public class SensorServer {
             nueva.setEsFeriadoDomingo(false);
             asistenciaDAO.insertar(nueva);
             log("✅ ENTRADA registrada para " + trabajador.getNombres());
-        } else if (asistencia.getHoraSalida() == null) {
+        } else if (asistencia.getHora_Salida() == null) {
             // Registrar SALIDA
-            asistencia.setHoraSalida(hora);
-       /*     LocalTime ingreso = asistencia.getHoraIngreso();
-            long minutos = java.time.Duration.between(asistencia.getHoraSalida(), ingreso).toMinutes();
+            asistencia.setHora_Salida(hora);
+           LocalDateTime ingreso = asistencia.getHora_ingreso();
+            long minutos = java.time.Duration.between(asistencia.getHora_Salida(), ingreso).toMinutes();
             
             
             BigDecimal horas = new BigDecimal(minutos).divide(new BigDecimal(60), 2, java.math.RoundingMode.HALF_UP);
@@ -170,8 +169,7 @@ public class SensorServer {
                 asistencia.setHorasTrabajadas(horas);
             } 
                 
-            }
-*/
+
             asistenciaDAO.actualizar(asistencia);
             log("✅ SALIDA registrada para " + trabajador.getNombres());
 

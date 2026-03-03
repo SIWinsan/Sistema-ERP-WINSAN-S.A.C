@@ -162,13 +162,13 @@ public class ReporteManager {
                     if (trabajador == null) continue;
 
                     Row row = sheet.createRow(rowNum++);
-                    row.createCell(0).setCellValue(asistencia.getFecha() != null ? asistencia.getFecha().format(dateFormatter) : "");
+                    row.createCell(0).setCellValue(asistencia.getHora_ingreso().toLocalDate()!= null ? asistencia.getHora_ingreso().format(dateFormatter) : "");
                     row.createCell(1).setCellValue(trabajador.getDni());
                     row.createCell(2).setCellValue(trabajador.getNombreCompleto());
                     row.createCell(3).setCellValue(trabajador.getCargo());
-                    row.createCell(4).setCellValue(asistencia.getHoraIngreso() != null ? asistencia.getHoraIngreso().format(timeFormatter) : "");
-                    row.createCell(5).setCellValue(asistencia.getHoraSalida() != null ?
-                            asistencia.getHoraSalida().format(timeFormatter) : "No registrada");
+                    row.createCell(4).setCellValue(asistencia.getHora_ingreso().toLocalTime() != null ? asistencia.getHora_ingreso().format(timeFormatter) : "");
+                    row.createCell(5).setCellValue(asistencia.getHora_Salida().toLocalTime() != null ?
+                            asistencia.getHora_Salida().format(timeFormatter) : "No registrada");
                     row.createCell(6).setCellValue(asistencia.getLugarTrabajo() != null ? asistencia.getLugarTrabajo() : "");
                     row.createCell(7).setCellValue(asistencia.getDetalleLabor()!= null ? asistencia.getDetalleLabor() : "");
                     row.createCell(8).setCellValue(asistencia.getHorasTrabajadas() != null ?

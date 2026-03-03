@@ -1,7 +1,9 @@
 package com.winsan.model;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
@@ -11,9 +13,8 @@ import java.time.LocalTime;
 public class Asistencia {
     private int idAsistencia;
     private int idTrabajador;
-    private LocalDate fecha;
-    private LocalTime horaIngreso;
-    private LocalTime horaSalida;
+    private LocalDateTime hora_ingreso;
+    private LocalDateTime hora_Salida;
     private String lugarTrabajo;
     private String detalleLabor;
     private BigDecimal horasTrabajadas;
@@ -27,11 +28,10 @@ public class Asistencia {
     public Asistencia() {}
 
     // Constructor con parámetros básicos
-    public Asistencia(int idTrabajador, LocalDate fecha, LocalTime horaIngreso, 
+    public Asistencia(int idTrabajador,  LocalDateTime hora_ingreso, 
                      String lugarTrabajo, boolean esFeriadoDomingo) {
         this.idTrabajador = idTrabajador;
-        this.fecha = fecha;
-        this.horaIngreso = horaIngreso;
+        this.hora_ingreso = hora_ingreso;
         this.lugarTrabajo = lugarTrabajo;
         this.esFeriadoDomingo = esFeriadoDomingo;
         this.horasTrabajadas = BigDecimal.ZERO;
@@ -76,29 +76,25 @@ public class Asistencia {
         this.idTrabajador = idTrabajador;
     }
 
-    public LocalDate getFecha() {
-        return fecha;
+
+
+    public LocalDateTime getHora_ingreso() {
+        return hora_ingreso;
     }
 
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
+    public void setHora_ingreso(LocalDateTime hora_ingreso) {
+        this.hora_ingreso = hora_ingreso;
     }
 
-    public LocalTime getHoraIngreso() {
-        return horaIngreso;
+    public LocalDateTime getHora_Salida() {
+        return hora_Salida;
     }
 
-    public void setHoraIngreso(LocalTime horaIngreso) {
-        this.horaIngreso = horaIngreso;
+    public void setHora_Salida(LocalDateTime hora_Salida) {
+        this.hora_Salida = hora_Salida;
     }
 
-    public LocalTime getHoraSalida() {
-        return horaSalida;
-    }
-
-    public void setHoraSalida(LocalTime horaSalida) {
-        this.horaSalida = horaSalida;
-    }
+  
 
     public String getLugarTrabajo() {
         return lugarTrabajo;
@@ -170,17 +166,16 @@ public class Asistencia {
      * @return true si hay hora de salida registrada
      */
     public boolean tieneSalida() {
-        return horaSalida != null;
+        return hora_Salida != null;
     }
 
     @Override
     public String toString() {
         return "Asistencia{" +
                 "idAsistencia=" + idAsistencia +
-                ", idTrabajador=" + idTrabajador +
-                ", fecha=" + fecha +
-                ", horaIngreso=" + horaIngreso +
-                ", horaSalida=" + horaSalida +
+                ", idTrabajador=" + idTrabajador +  
+                ", horaIngreso=" + hora_ingreso +
+                ", horaSalida=" + hora_Salida +
                 ", lugarTrabajo='" + lugarTrabajo + '\'' +
                 ", detalleLabor='" + detalleLabor + '\'' +
                 ", horasTrabajadas=" + horasTrabajadas +
@@ -190,4 +185,3 @@ public class Asistencia {
                 '}';
     }
 }
-

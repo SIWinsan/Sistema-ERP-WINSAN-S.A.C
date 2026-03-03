@@ -17,6 +17,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import com.toedter.calendar.JDateChooser;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Date;
 import java.util.logging.Level;
@@ -171,35 +172,39 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         dialog.add(buttonPanel, BorderLayout.SOUTH);
 
         // -------------------- Acciones botones --------------------
-        btnGuardar.addActionListener(e -> {
-            try {
-                // Actualizar detalle y lugar
-                asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
-                asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
+      btnGuardar.addActionListener(e -> {
+    try {
 
-                // 🔥 Leer horas desde los JTextField editados
-                String nuevaHoraIngresoStr = txtCampos[2].getText().trim();
-                String nuevaHoraSalidaStr = txtCampos[3].getText().trim();
+        asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
+        asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
 
-                LocalTime nuevaHoraIngreso = LocalTime.parse(nuevaHoraIngresoStr);
-                LocalTime nuevaHoraSalida = LocalTime.parse(nuevaHoraSalidaStr);
+        // Obtener fecha original del registro
+        LocalDate fecha = asistencia.getHora_ingreso().toLocalDate();
 
-                asistencia.setHoraIngreso(nuevaHoraIngreso);
-                asistencia.setHoraSalida(nuevaHoraSalida);
+        // Leer horas editadas
+        String nuevaHoraIngresoStr = txtCampos[2].getText().trim();
+        String nuevaHoraSalidaStr = txtCampos[3].getText().trim();
 
-                if (asistenciaManager.actualizarAsistencia(asistencia)) {
-                    JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
-                    buscarAsistencias();
-                    dialog.dispose();
-                } else {
-                    JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
-                }
+        LocalTime nuevaHoraIngreso = LocalTime.parse(nuevaHoraIngresoStr);
+        LocalTime nuevaHoraSalida = LocalTime.parse(nuevaHoraSalidaStr);
 
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dialog,
-                        "⚠ Error en formato de hora. Use HH:mm (Ej: 08:30)");
-            }
-        });
+        // 🔥 Convertir a LocalDateTime correctamente
+        asistencia.setHora_ingreso(LocalDateTime.of(fecha, nuevaHoraIngreso));
+        asistencia.setHora_Salida(LocalDateTime.of(fecha, nuevaHoraSalida));
+
+        if (asistenciaManager.actualizarAsistencia(asistencia)) {
+            JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
+            buscarAsistencias();
+            dialog.dispose();
+        } else {
+            JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
+        }
+
+    } catch (Exception ex) {
+        JOptionPane.showMessageDialog(dialog,
+                "⚠ Error en formato de hora. Use HH:mm (Ej: 08:30)");
+    }
+});
         btnEditarMas.addActionListener(e -> {
             int confirmar = JOptionPane.showConfirmDialog(dialog,
                     "¿Desea habilitar la edición de todos los campos?",
@@ -662,32 +667,42 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         }
     }
 
-    private void mostrarEnTabla(List<Asistencia> asistencias) throws SQLException {
-        DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
-        model.setRowCount(0);
+ private void mostrarEnTabla(List<Asistencia> asistencias) throws SQLException {
 
-        DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        DateTimeFormatter fmtHora = DateTimeFormatter.ofPattern("HH:mm");
+    DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
+    model.setRowCount(0);
 
-        for (Asistencia a : asistencias) {
-            Trabajador t = trabajadorDAO.buscarPorId(a.getIdTrabajador());
+    DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    DateTimeFormatter fmtHora = DateTimeFormatter.ofPattern("HH:mm");
 
-            model.addRow(new Object[]{
-                a.getFecha().format(fmtFecha),
-                t != null ? t.getNombres() + " " + t.getApellidos() : "N/A",
-                a.getHoraIngreso().format(fmtHora),
-                a.getHoraSalida() != null ? a.getHoraSalida().format(fmtHora) : "⏳ PENDIENTE",
-                a.getLugarTrabajo(),
-                formatearHoras(a.getHorasTrabajadas()),
-                formatearHoras(a.getTotalHorasExtras()),
-                a.getHoraSalida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
+    for (Asistencia a : asistencias) {
 
-            });
-        }
-        int totalPaginas = (int) Math.ceil((double) totalRegistros / registrosPorPagina);
-        lblPagina.setText("Página " + (paginaActual + 1) + " de " + totalPaginas);
-        lblTotalRegistros.setText(String.valueOf(asistenciaManager.contar()));
+        Trabajador t = trabajadorDAO.buscarPorId(a.getIdTrabajador());
+
+        String horaIngreso = a.getHora_ingreso() != null
+                ? a.getHora_ingreso().toLocalTime().format(fmtHora)
+                : "--:--";
+
+        String horaSalida = a.getHora_Salida() != null
+                ? a.getHora_Salida().toLocalTime().format(fmtHora)
+                : "⏳ PENDIENTE";
+
+        model.addRow(new Object[]{
+            a.getHora_ingreso().format(fmtFecha),
+            t != null ? t.getNombres() + " " + t.getApellidos() : "N/A",
+            horaIngreso,
+            horaSalida,
+            a.getLugarTrabajo(),
+            formatearHoras(a.getHorasTrabajadas()),
+            formatearHoras(a.getTotalHorasExtras()),
+            a.getHora_Salida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
+        });
     }
+
+    int totalPaginas = (int) Math.ceil((double) totalRegistros / registrosPorPagina);
+    lblPagina.setText("Página " + (paginaActual + 1) + " de " + totalPaginas);
+    lblTotalRegistros.setText(String.valueOf(totalRegistros));
+}
 
     private void limpiarFiltros() {
         cboTrabajador.setSelectedIndex(0);

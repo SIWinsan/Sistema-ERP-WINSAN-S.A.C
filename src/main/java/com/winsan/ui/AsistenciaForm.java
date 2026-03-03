@@ -15,10 +15,10 @@ import java.awt.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-
 
 /**
  * Formulario para el registro de asistencia de trabajadores. Permite registrar
@@ -32,7 +32,7 @@ public class AsistenciaForm extends JFrame {
     private JComboBox<ComboItem> cboTrabajador;
     private JDateChooser dateChooser;
     private JSpinner spinnerHoraIngreso;
-private JSpinner spinnerHoraSalida;
+    private JSpinner spinnerHoraSalida;
 
     private JComboBox<String> cboLugarTrabajo;
     private JTextArea txtDetalleLabor;
@@ -62,8 +62,6 @@ private JSpinner spinnerHoraSalida;
         setupLayout();
         setupEventListeners();
         // Inicia el hilo que escucha el sensor
-
-    
 
         cargarTrabajadores();
         establecerFechaActual();
@@ -96,18 +94,18 @@ private JSpinner spinnerHoraSalida;
         dateChooser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
         SpinnerDateModel modelIngreso = new SpinnerDateModel();
-spinnerHoraIngreso = new JSpinner(modelIngreso);
-JSpinner.DateEditor editorIngreso =
-        new JSpinner.DateEditor(spinnerHoraIngreso, "HH:mm");
-spinnerHoraIngreso.setEditor(editorIngreso);
-spinnerHoraIngreso.setValue(new Date());
+        spinnerHoraIngreso = new JSpinner(modelIngreso);
+        JSpinner.DateEditor editorIngreso
+                = new JSpinner.DateEditor(spinnerHoraIngreso, "HH:mm");
+        spinnerHoraIngreso.setEditor(editorIngreso);
+        spinnerHoraIngreso.setValue(new Date());
 
-SpinnerDateModel modelSalida = new SpinnerDateModel();
-spinnerHoraSalida = new JSpinner(modelSalida);
-JSpinner.DateEditor editorSalida =
-        new JSpinner.DateEditor(spinnerHoraSalida, "HH:mm");
-spinnerHoraSalida.setEditor(editorSalida);
-spinnerHoraSalida.setValue(new Date());
+        SpinnerDateModel modelSalida = new SpinnerDateModel();
+        spinnerHoraSalida = new JSpinner(modelSalida);
+        JSpinner.DateEditor editorSalida
+                = new JSpinner.DateEditor(spinnerHoraSalida, "HH:mm");
+        spinnerHoraSalida.setEditor(editorSalida);
+        spinnerHoraSalida.setValue(new Date());
 
         // Lugar de trabajo
         cboLugarTrabajo = new JComboBox<>(new String[]{"Taller", "Backus", "Oficina"});
@@ -143,12 +141,12 @@ spinnerHoraSalida.setValue(new Date());
             }
 
             @Override
-public Class<?> getColumnClass(int columnIndex) {
-    if (columnIndex == 5) {
-        return Double.class; // Horas trabajadas si quieres mantener decimal
-    }
-    return String.class;
-}
+            public Class<?> getColumnClass(int columnIndex) {
+                if (columnIndex == 5) {
+                    return Double.class; // Horas trabajadas si quieres mantener decimal
+                }
+                return String.class;
+            }
         };
 
         tablaAsistencias = new JTable(modeloTabla);
@@ -275,7 +273,6 @@ public Class<?> getColumnClass(int columnIndex) {
         gbc.gridwidth = 1;
         panelRegistro.add(spinnerHoraIngreso, gbc);
 
-
         gbc.gridx = 2;
         panelRegistro.add(createStyledLabel("🚪 Hora Salida:"), gbc);
         gbc.gridx = 3;
@@ -388,68 +385,77 @@ public Class<?> getColumnClass(int columnIndex) {
     }
 
     private void verificarAsistenciaExistente() {
+
         ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
-if (item == null || item.getId() == 0) {
-    return;
-}
+        if (item == null || item.getId() == 0) {
+            return;
+        }
 
-
-        try{
+        try {
             Date date = dateChooser.getDate();
-LocalDate fecha = date.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-            // Buscar asistencia existente
-         Asistencia asistenciaExistente = asistenciaManager.obtenerAsistenciasPorPeriodo(
-        item.getId(), fecha, fecha).stream().findFirst().orElse(null);
+            if (date == null) {
+                return;
+            }
 
-if (asistenciaExistente != null && "Pendiente".equals(asistenciaExistente.getLugarTrabajo())) {
-    // Actualizas el lugar real antes de cerrar
-    asistenciaExistente.setLugarTrabajo((String)cboLugarTrabajo.getSelectedItem());
-    asistenciaManager.actualizarAsistencia(asistenciaExistente);
-}
+            LocalDate fecha = date.toInstant()
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate();
 
+            Asistencia asistenciaExistente
+                    = asistenciaManager.obtenerAsistenciasPorPeriodo(
+                            item.getId(), fecha, fecha)
+                            .stream().findFirst().orElse(null);
 
             if (asistenciaExistente != null) {
-                // Mostrar datos existentes
+
+                // 🔥 INGRESO
+                LocalDateTime ingreso = asistenciaExistente.getHora_ingreso();
+
                 Date dateIngreso = Date.from(
-        asistenciaExistente.getHoraIngreso()
-                .atDate(LocalDate.now())
-                .atZone(java.time.ZoneId.systemDefault())
-                .toInstant()
-);
+                        ingreso.atZone(java.time.ZoneId.systemDefault()).toInstant()
+                );
 
-spinnerHoraIngreso.setValue(dateIngreso);
+                spinnerHoraIngreso.setValue(dateIngreso);
 
-if (asistenciaExistente.getHoraSalida() != null) {
+                // 🔥 SALIDA
+                if (asistenciaExistente.getHora_Salida() != null) {
 
-    Date dateSalida = Date.from(
-            asistenciaExistente.getHoraSalida()
-                    .atDate(LocalDate.now())
-                    .atZone(java.time.ZoneId.systemDefault())
-                    .toInstant()
-    );
+                    LocalDateTime salida = asistenciaExistente.getHora_Salida();
 
-    spinnerHoraSalida.setValue(dateSalida);
-}
+                    Date dateSalida = Date.from(
+                            salida.atZone(java.time.ZoneId.systemDefault()).toInstant()
+                    );
+
+                    spinnerHoraSalida.setValue(dateSalida);
+                }
 
                 cboLugarTrabajo.setSelectedItem(asistenciaExistente.getLugarTrabajo());
-                txtDetalleLabor.setText(asistenciaExistente.getDetalleLabor() != null
-                        ? asistenciaExistente.getDetalleLabor() : "");
-                chkFeriadoDomingo.setSelected(asistenciaExistente.isEsFeriadoDomingo());
+                txtDetalleLabor.setText(
+                        asistenciaExistente.getDetalleLabor() != null
+                        ? asistenciaExistente.getDetalleLabor()
+                        : ""
+                );
+
+                chkFeriadoDomingo.setSelected(
+                        asistenciaExistente.isEsFeriadoDomingo()
+                );
 
                 btnRegistrarIngreso.setEnabled(false);
-                btnRegistrarSalida.setEnabled(asistenciaExistente.getHoraSalida() == null);
+                btnRegistrarSalida.setEnabled(
+                        asistenciaExistente.getHora_Salida() == null
+                );
+
             } else {
+
                 btnRegistrarIngreso.setEnabled(true);
                 btnRegistrarSalida.setEnabled(false);
                 spinnerHoraSalida.setValue(new Date());
                 txtDetalleLabor.setText("");
             }
-        
-            // Fecha inválida, no hacer nada
-        }catch (Exception e) {
-    e.printStackTrace();
-}
 
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void registrarIngreso() {
@@ -460,24 +466,25 @@ if (asistenciaExistente.getHoraSalida() != null) {
         try {
             ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
             Date date = dateChooser.getDate();
-LocalDate fecha = date.toInstant()
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate();
+            LocalDate fecha = date.toInstant()
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate();
 
-            
             Date dateHora = (Date) spinnerHoraIngreso.getValue();
-Calendar cal = Calendar.getInstance();
-cal.setTime(dateHora);
+            Calendar cal = Calendar.getInstance();
+            cal.setTime(dateHora);
 
-LocalTime horaIngreso = LocalTime.of(
-        cal.get(Calendar.HOUR_OF_DAY),
-        cal.get(Calendar.MINUTE)
-);
+            LocalTime hora = LocalTime.of(
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE)
+            );
+
+            LocalDateTime horaIngreso = LocalDateTime.of(fecha, hora);
 
             String lugarTrabajo = (String) cboLugarTrabajo.getSelectedItem();
 
             int idAsistencia = asistenciaManager.registrarIngreso(
-                    item.getId(), fecha, horaIngreso, lugarTrabajo);
+                    item.getId(),  horaIngreso, lugarTrabajo);
 
             if (idAsistencia != -1) {
                 JOptionPane.showMessageDialog(this, "✅ Ingreso registrado correctamente.");
@@ -502,23 +509,25 @@ LocalTime horaIngreso = LocalTime.of(
         try {
             ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
             Date date = dateChooser.getDate();
-LocalDate fecha = date.toInstant()
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate();
+            LocalDate fecha = date.toInstant()
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate();
 
             Date dateHora = (Date) spinnerHoraSalida.getValue();
-Calendar cal = Calendar.getInstance();
-cal.setTime(dateHora);
+            Calendar cal = Calendar.getInstance();
+            cal.setTime(dateHora);
 
-LocalTime horaSalida = LocalTime.of(
-        cal.get(Calendar.HOUR_OF_DAY),
-        cal.get(Calendar.MINUTE)
-);
+            LocalTime hora = LocalTime.of(
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE)
+            );
+
+            LocalDateTime horaSalida = LocalDateTime.of(fecha, hora);
 
             String detalleLabor = txtDetalleLabor.getText().trim();
 
             boolean exito = asistenciaManager.registrarSalida(
-                    item.getId(), fecha, horaSalida, detalleLabor);
+                    item.getId(),  horaSalida, detalleLabor);
 
             if (exito) {
                 JOptionPane.showMessageDialog(this, "✅ Salida registrada correctamente.");
@@ -537,108 +546,148 @@ LocalTime horaSalida = LocalTime.of(
     private void consultarAsistencias() {
         try {
             Date date = dateChooser.getDate();
-LocalDate fecha = date.toInstant()
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate();
-
+            LocalDate fechaFiltro = date.toInstant()
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate();
 
             modeloTabla.setRowCount(0);
 
-            // Obtener todas las asistencias del día
-            List<Asistencia> asistencias = asistenciaManager.obtenerAsistenciasPorFecha(fecha);
-            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+            List<Asistencia> asistencias
+                    = asistenciaManager.obtenerAsistenciasPorFecha(fechaFiltro);
+
+            DateTimeFormatter timeFormatter
+                    = DateTimeFormatter.ofPattern("HH:mm");
+
+            DateTimeFormatter dateFormatter
+                    = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
             for (Asistencia asistencia : asistencias) {
-                Trabajador trabajador = trabajadorDAO.buscarPorId(asistencia.getIdTrabajador());
 
-                String horaSalida = asistencia.getHoraSalida() != null
-                        ? asistencia.getHoraSalida().format(timeFormatter) : "No registrada";
+                Trabajador trabajador
+                        = trabajadorDAO.buscarPorId(asistencia.getIdTrabajador());
 
-String horasExtrasFormateado = "00:00";
+                // 🔥 AQUÍ ESTÁ LA CORRECCIÓN
+                String fechaMostrar
+                        = asistencia.getHora_ingreso()
+                                .toLocalDate()
+                                .format(dateFormatter);
 
-BigDecimal totalExtras = asistencia.getTotalHorasExtras();
+                String horaIngreso
+                        = asistencia.getHora_ingreso()
+                                .toLocalTime()
+                                .format(timeFormatter);
 
-if (totalExtras != null && totalExtras.compareTo(BigDecimal.ZERO) > 0) {
+                String horaSalida = asistencia.getHora_Salida() != null
+                        ? asistencia.getHora_Salida()
+                                .toLocalTime()
+                                .format(timeFormatter)
+                        : "No registrada";
 
-    long totalMinutos = totalExtras
-            .multiply(BigDecimal.valueOf(60))
-            .setScale(0, RoundingMode.HALF_UP)
-            .longValue();
+                String horasExtrasFormateado = "00:00";
 
-    long horas = totalMinutos / 60;
-    long minutos = totalMinutos % 60;
+                BigDecimal totalExtras = asistencia.getTotalHorasExtras();
 
-    horasExtrasFormateado = String.format("%02d:%02d", horas, minutos);
-}
-                
-                
-                
-                String estado = asistencia.getHoraSalida() != null ? "✅ Completo" : "⏳ Pendiente";
+                if (totalExtras != null
+                        && totalExtras.compareTo(BigDecimal.ZERO) > 0) {
+
+                    long totalMinutos = totalExtras
+                            .multiply(BigDecimal.valueOf(60))
+                            .setScale(0, RoundingMode.HALF_UP)
+                            .longValue();
+
+                    long horas = totalMinutos / 60;
+                    long minutos = totalMinutos % 60;
+
+                    horasExtrasFormateado
+                            = String.format("%02d:%02d", horas, minutos);
+                }
+
+                String estado
+                        = asistencia.getHora_Salida() != null
+                        ? "✅ Completo"
+                        : "⏳ Pendiente";
 
                 Object[] fila = {
-                    fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    trabajador != null ? trabajador.getNombreCompleto() : "Desconocido",
-                    asistencia.getHoraIngreso().format(timeFormatter),
+                    fechaMostrar, // ✅ ahora viene del registro real
+                    trabajador != null
+                    ? trabajador.getNombreCompleto()
+                    : "Desconocido",
+                    horaIngreso,
                     horaSalida,
                     asistencia.getLugarTrabajo(),
-                    asistencia.getHorasTrabajadas() != null ? String.format("%.2f", asistencia.getHorasTrabajadas()) : "",
+                    asistencia.getHorasTrabajadas() != null
+                    ? String.format("%.2f",
+                    asistencia.getHorasTrabajadas())
+                    : "",
                     horasExtrasFormateado,
                     estado
                 };
+
                 modeloTabla.addRow(fila);
             }
-        } catch (Exception e) {
-    JOptionPane.showMessageDialog(this, "Seleccione una fecha válida.");
-}
 
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                    "Seleccione una fecha válida.");
+        }
     }
 
-   private void limpiarCampos() {
-    cboTrabajador.setSelectedIndex(0);
-    establecerFechaActual();
+    private void limpiarCampos() {
+        cboTrabajador.setSelectedIndex(0);
+        establecerFechaActual();
 
-    spinnerHoraIngreso.setValue(new Date());
-    spinnerHoraSalida.setValue(new Date());
+        spinnerHoraIngreso.setValue(new Date());
+        spinnerHoraSalida.setValue(new Date());
 
-    txtDetalleLabor.setText("");
-    chkFeriadoDomingo.setSelected(false);
-    cboLugarTrabajo.setSelectedIndex(0);
+        txtDetalleLabor.setText("");
+        chkFeriadoDomingo.setSelected(false);
+        cboLugarTrabajo.setSelectedIndex(0);
 
-    btnRegistrarIngreso.setEnabled(true);
-    btnRegistrarSalida.setEnabled(false);
+        btnRegistrarIngreso.setEnabled(true);
+        btnRegistrarSalida.setEnabled(false);
 
-    modeloTabla.setRowCount(0);
-}
-
+        modeloTabla.setRowCount(0);
+    }
 
     private boolean validarCamposIngreso() {
 
-    ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
-    if (item == null || item.getId() == 0) {
-        JOptionPane.showMessageDialog(this, "Seleccione un trabajador.");
+        ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
+        if (item == null || item.getId() == 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un trabajador.");
+            return false;
+        }
+
+        if (dateChooser.getDate() == null) {
+            JOptionPane.showMessageDialog(this, "La fecha es obligatoria.");
+            return false;
+        }
+
+        if (spinnerHoraIngreso.getValue() == null) {
+            JOptionPane.showMessageDialog(this, "La hora de ingreso es obligatoria.");
+            return false;
+        }
+
+        return true;
+    }
+
+  private boolean validarCamposSalida() {
+
+    if (spinnerHoraSalida.getValue() == null) {
+        JOptionPane.showMessageDialog(this,
+                "La hora de salida es obligatoria.");
         return false;
     }
 
     if (dateChooser.getDate() == null) {
-        JOptionPane.showMessageDialog(this, "La fecha es obligatoria.");
+        JOptionPane.showMessageDialog(this,
+                "La fecha es obligatoria.");
         return false;
     }
 
-    if (spinnerHoraIngreso.getValue() == null) {
-        JOptionPane.showMessageDialog(this, "La hora de ingreso es obligatoria.");
-        return false;
-    }
-
-    return true;
-}
-
-
-    private boolean validarCamposSalida() {
-
-    if (spinnerHoraSalida.getValue() == null) {
-        JOptionPane.showMessageDialog(this, "La hora de salida es obligatoria.");
-        return false;
-    }
+    LocalDate fecha = dateChooser.getDate()
+            .toInstant()
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate();
 
     Date dateSalida = (Date) spinnerHoraSalida.getValue();
     Date dateIngreso = (Date) spinnerHoraIngreso.getValue();
@@ -659,15 +708,15 @@ if (totalExtras != null && totalExtras.compareTo(BigDecimal.ZERO) > 0) {
             calIngreso.get(Calendar.MINUTE)
     );
 
-    if (horaSalida.isBefore(horaIngreso)) {
-        JOptionPane.showMessageDialog(this,
-                "La hora de salida no puede ser anterior a la hora de ingreso.");
-        return false;
+    LocalDateTime ingreso = LocalDateTime.of(fecha, horaIngreso);
+    LocalDateTime salida = LocalDateTime.of(fecha, horaSalida);
+
+    if (salida.isBefore(ingreso)) {
+       
     }
 
     return true;
 }
-
 
     // Clase auxiliar para el ComboBox
     private static class ComboItem {
@@ -692,17 +741,17 @@ if (totalExtras != null && totalExtras.compareTo(BigDecimal.ZERO) > 0) {
 
     public void procesarEventoSensor(int idTrabajador) {
         LocalDate fecha = LocalDate.now();
-        LocalTime horaActual = LocalTime.now();
+        LocalDateTime horaActual = LocalDateTime.now();
 
         try {
             Asistencia asistencia = asistenciaManager.obtenerAsistenciasPorPeriodo(
                     idTrabajador, fecha, fecha).stream().findFirst().orElse(null);
 
             if (asistencia == null) {
-                asistenciaManager.registrarIngreso(idTrabajador, fecha, horaActual, "Pendiente");
+                asistenciaManager.registrarIngreso(idTrabajador,  horaActual, "Pendiente");
                 System.out.println("Ingreso automático registrado para ID " + idTrabajador + " (pendiente lugar)");
-            } else if (asistencia.getHoraSalida() == null) {
-                asistenciaManager.registrarSalida(idTrabajador, fecha, horaActual, "Salida automática");
+           } else if (asistencia.getHora_Salida() == null) {
+                asistenciaManager.registrarSalida(idTrabajador, horaActual, "Salida automática");
                 System.out.println("Salida automática registrada para ID " + idTrabajador);
             } else {
                 System.out.println("Trabajador ID " + idTrabajador + " ya completó su jornada.");
@@ -715,4 +764,3 @@ if (totalExtras != null && totalExtras.compareTo(BigDecimal.ZERO) > 0) {
     }
 
 }
-
