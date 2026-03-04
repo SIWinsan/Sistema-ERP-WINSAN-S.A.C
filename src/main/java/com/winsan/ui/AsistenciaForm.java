@@ -40,7 +40,7 @@ public class AsistenciaForm extends JFrame {
 
     private JTable tablaAsistencias;
     private DefaultTableModel modeloTabla;
-
+    private boolean modoEdicion = false;
     private JButton btnRegistrarIngreso;
     private JButton btnRegistrarSalida;
     private JButton btnConsultar;
@@ -132,9 +132,10 @@ public class AsistenciaForm extends JFrame {
         btnLimpiar = createSecondaryButton("🗑️ Limpiar", "Limpiar todos los campos");
 
         // Tabla de asistencias
-        String[] columnas = {"Fecha", "Trabajador", "Hora Ingreso", "Hora Salida",
-            "Lugar", "Horas Trabajadas", "Horas Extras", "Estado"};
+        String[] columnas = {"ID", "Fecha", "Trabajador", "Hora Ingreso",
+            "Hora Salida", "Lugar", "Horas Trabajadas", "Horas Extras", "Estado"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -148,9 +149,16 @@ public class AsistenciaForm extends JFrame {
                 return String.class;
             }
         };
-
+        btnRegistrarSalida.setEnabled(false);
         tablaAsistencias = new JTable(modeloTabla);
+
+// 🔥 OCULTAR COLUMNA ID (columna 0)
+        tablaAsistencias.getColumnModel().getColumn(0).setMinWidth(0);
+        tablaAsistencias.getColumnModel().getColumn(0).setMaxWidth(0);
+        tablaAsistencias.getColumnModel().getColumn(0).setWidth(0);
+
         styleTable(tablaAsistencias);
+
     }
 
     private JTextField createStyledTextField(String tooltip) {
@@ -356,6 +364,47 @@ public class AsistenciaForm extends JFrame {
         btnConsultar.addActionListener(e -> consultarAsistencias());
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
+        tablaAsistencias.getSelectionModel().addListSelectionListener(e -> {
+
+            if (!e.getValueIsAdjusting()) {
+
+                int fila = tablaAsistencias.getSelectedRow();
+
+                if (fila == -1) {
+                    btnRegistrarSalida.setEnabled(false);
+                    return;
+                }
+
+                // 🔥 1. Obtener nombre desde la tabla
+                String nombreTabla = modeloTabla.getValueAt(fila, 2).toString();
+
+                // 🔥 2. Buscar en el combo el trabajador correcto
+                for (int i = 0; i < cboTrabajador.getItemCount(); i++) {
+
+                    ComboItem item = cboTrabajador.getItemAt(i);
+
+                    if (item.toString().contains(nombreTabla)) {
+                        cboTrabajador.setSelectedIndex(i);
+                        break;
+                    }
+                }
+
+                // 🔥 3. Habilitar salida si está pendiente
+                String estado = modeloTabla.getValueAt(fila, 8).toString();
+
+                if (estado.contains("Pendiente")) {
+                    btnRegistrarSalida.setEnabled(true);
+                } else {
+                    btnRegistrarSalida.setEnabled(false);
+                }
+            }
+        });
+        dateChooser.addPropertyChangeListener("date", evt -> {
+            if (dateChooser.getDate() != null) {
+                verificarAsistenciaExistente();
+            }
+        });
+
         cboTrabajador.addActionListener(e -> {
             if (cboTrabajador.getSelectedItem() != null) {
                 verificarAsistenciaExistente();
@@ -441,18 +490,25 @@ public class AsistenciaForm extends JFrame {
                 );
 
                 btnRegistrarIngreso.setEnabled(false);
-                btnRegistrarSalida.setEnabled(
-                        asistenciaExistente.getHora_Salida() == null
-                );
+
+                if (!modoEdicion) {
+                    btnRegistrarSalida.setEnabled(
+                            asistenciaExistente.getHora_Salida() == null
+                    );
+                }
 
             } else {
+                btnRegistrarIngreso.setEnabled(true);
 
+                if (!modoEdicion) {
+                    btnRegistrarSalida.setEnabled(false);
+                }
                 btnRegistrarIngreso.setEnabled(true);
                 btnRegistrarSalida.setEnabled(false);
                 spinnerHoraSalida.setValue(new Date());
                 txtDetalleLabor.setText("");
             }
-
+            System.out.println("Asistencia encontrada: " + asistenciaExistente);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -484,7 +540,7 @@ public class AsistenciaForm extends JFrame {
             String lugarTrabajo = (String) cboLugarTrabajo.getSelectedItem();
 
             int idAsistencia = asistenciaManager.registrarIngreso(
-                    item.getId(),  horaIngreso, lugarTrabajo);
+                    item.getId(), horaIngreso, lugarTrabajo);
 
             if (idAsistencia != -1) {
                 JOptionPane.showMessageDialog(this, "✅ Ingreso registrado correctamente.");
@@ -523,15 +579,52 @@ public class AsistenciaForm extends JFrame {
             );
 
             LocalDateTime horaSalida = LocalDateTime.of(fecha, hora);
+            Object salidaAjustada = spinnerHoraSalida.getClientProperty("SALIDA_AJUSTADA");
+
+            if (salidaAjustada != null) {
+                horaSalida = (LocalDateTime) salidaAjustada;
+                spinnerHoraSalida.putClientProperty("SALIDA_AJUSTADA", null);
+            }
 
             String detalleLabor = txtDetalleLabor.getText().trim();
 
-            boolean exito = asistenciaManager.registrarSalida(
-                    item.getId(),  horaSalida, detalleLabor);
+            boolean exito;
+
+            int filaSeleccionada = tablaAsistencias.getSelectedRow();
+
+// 🔥 Si la salida es al día siguiente
+            if (horaSalida.toLocalDate().isAfter(fecha)) {
+
+                if (filaSeleccionada == -1) {
+                    JOptionPane.showMessageDialog(this,
+                            "Seleccione la asistencia pendiente en la tabla.",
+                            "Aviso",
+                            JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                int idAsistencia = (int) modeloTabla.getValueAt(filaSeleccionada, 0);
+
+                exito = asistenciaManager.registrarSalidaPorId(
+                        idAsistencia,
+                        item.getId(),
+                        horaSalida,
+                        detalleLabor
+                );
+
+            } else {
+
+                // 🔥 Método normal (mismo día)
+                exito = asistenciaManager.registrarSalida(
+                        item.getId(),
+                        horaSalida,
+                        detalleLabor
+                );
+            }
 
             if (exito) {
                 JOptionPane.showMessageDialog(this, "✅ Salida registrada correctamente.");
-                btnRegistrarSalida.setEnabled(false);
+                verificarAsistenciaExistente(); // 🔥 recalcula botones
                 consultarAsistencias();
             } else {
                 JOptionPane.showMessageDialog(this, "❌ Error al registrar la salida.",
@@ -577,11 +670,24 @@ public class AsistenciaForm extends JFrame {
                                 .toLocalTime()
                                 .format(timeFormatter);
 
-                String horaSalida = asistencia.getHora_Salida() != null
-                        ? asistencia.getHora_Salida()
-                                .toLocalTime()
-                                .format(timeFormatter)
-                        : "No registrada";
+                String horaSalida;
+
+                if (asistencia.getHora_Salida() != null) {
+
+                    LocalDateTime ingreso = asistencia.getHora_ingreso();
+                    LocalDateTime salida = asistencia.getHora_Salida();
+
+                    if (!salida.toLocalDate().equals(ingreso.toLocalDate())) {
+
+                        // 🔥 Si es día siguiente
+                        horaSalida = salida.toLocalTime().format(timeFormatter) + " (+1 día)";
+                    } else {
+                        horaSalida = salida.toLocalTime().format(timeFormatter);
+                    }
+
+                } else {
+                    horaSalida = "No registrada";
+                }
 
                 String horasExtrasFormateado = "00:00";
 
@@ -608,16 +714,14 @@ public class AsistenciaForm extends JFrame {
                         : "⏳ Pendiente";
 
                 Object[] fila = {
-                    fechaMostrar, // ✅ ahora viene del registro real
-                    trabajador != null
-                    ? trabajador.getNombreCompleto()
-                    : "Desconocido",
+                    asistencia.getIdAsistencia(), // 🔥 ahora guardas el ID real
+                    fechaMostrar,
+                    trabajador != null ? trabajador.getNombreCompleto() : "Desconocido",
                     horaIngreso,
                     horaSalida,
                     asistencia.getLugarTrabajo(),
                     asistencia.getHorasTrabajadas() != null
-                    ? String.format("%.2f",
-                    asistencia.getHorasTrabajadas())
+                    ? String.format("%.2f", asistencia.getHorasTrabajadas())
                     : "",
                     horasExtrasFormateado,
                     estado
@@ -670,53 +774,79 @@ public class AsistenciaForm extends JFrame {
         return true;
     }
 
-  private boolean validarCamposSalida() {
+    private boolean validarCamposSalida() {
 
-    if (spinnerHoraSalida.getValue() == null) {
-        JOptionPane.showMessageDialog(this,
-                "La hora de salida es obligatoria.");
-        return false;
+        ComboItem item = (ComboItem) cboTrabajador.getSelectedItem();
+        if (item == null || item.getId() == 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Seleccione un trabajador.");
+            return false;
+        }
+
+        if (spinnerHoraSalida.getValue() == null) {
+            JOptionPane.showMessageDialog(this,
+                    "La hora de salida es obligatoria.");
+            return false;
+        }
+
+        if (dateChooser.getDate() == null) {
+            JOptionPane.showMessageDialog(this,
+                    "La fecha es obligatoria.");
+            return false;
+        }
+
+        LocalDate fecha = dateChooser.getDate()
+                .toInstant()
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate();
+
+        Date dateSalida = (Date) spinnerHoraSalida.getValue();
+        Date dateIngreso = (Date) spinnerHoraIngreso.getValue();
+
+        Calendar calSalida = Calendar.getInstance();
+        calSalida.setTime(dateSalida);
+
+        Calendar calIngreso = Calendar.getInstance();
+        calIngreso.setTime(dateIngreso);
+
+        LocalTime horaSalida = LocalTime.of(
+                calSalida.get(Calendar.HOUR_OF_DAY),
+                calSalida.get(Calendar.MINUTE)
+        );
+
+        LocalTime horaIngreso = LocalTime.of(
+                calIngreso.get(Calendar.HOUR_OF_DAY),
+                calIngreso.get(Calendar.MINUTE)
+        );
+
+        LocalDateTime ingreso = LocalDateTime.of(fecha, horaIngreso);
+        LocalDateTime salida = LocalDateTime.of(fecha, horaSalida);
+
+        if (salida.isBefore(ingreso)) {
+
+            int opcion = JOptionPane.showConfirmDialog(
+                    this,
+                    "La hora de salida es menor que la hora de ingreso.\n"
+                    + "¿El trabajador salió al día siguiente?",
+                    "Confirmar salida al día siguiente",
+                    JOptionPane.YES_NO_OPTION
+            );
+
+            if (opcion == JOptionPane.YES_OPTION) {
+
+                // 🔥 SUMAMOS 1 DÍA A LA SALIDA
+                salida = salida.plusDays(1);
+
+                // Guardamos la nueva salida ajustada en el spinner
+                spinnerHoraSalida.putClientProperty("SALIDA_AJUSTADA", salida);
+
+            } else {
+                return false;
+            }
+        }
+
+        return true;
     }
-
-    if (dateChooser.getDate() == null) {
-        JOptionPane.showMessageDialog(this,
-                "La fecha es obligatoria.");
-        return false;
-    }
-
-    LocalDate fecha = dateChooser.getDate()
-            .toInstant()
-            .atZone(java.time.ZoneId.systemDefault())
-            .toLocalDate();
-
-    Date dateSalida = (Date) spinnerHoraSalida.getValue();
-    Date dateIngreso = (Date) spinnerHoraIngreso.getValue();
-
-    Calendar calSalida = Calendar.getInstance();
-    calSalida.setTime(dateSalida);
-
-    Calendar calIngreso = Calendar.getInstance();
-    calIngreso.setTime(dateIngreso);
-
-    LocalTime horaSalida = LocalTime.of(
-            calSalida.get(Calendar.HOUR_OF_DAY),
-            calSalida.get(Calendar.MINUTE)
-    );
-
-    LocalTime horaIngreso = LocalTime.of(
-            calIngreso.get(Calendar.HOUR_OF_DAY),
-            calIngreso.get(Calendar.MINUTE)
-    );
-
-    LocalDateTime ingreso = LocalDateTime.of(fecha, horaIngreso);
-    LocalDateTime salida = LocalDateTime.of(fecha, horaSalida);
-
-    if (salida.isBefore(ingreso)) {
-       
-    }
-
-    return true;
-}
 
     // Clase auxiliar para el ComboBox
     private static class ComboItem {
@@ -748,9 +878,9 @@ public class AsistenciaForm extends JFrame {
                     idTrabajador, fecha, fecha).stream().findFirst().orElse(null);
 
             if (asistencia == null) {
-                asistenciaManager.registrarIngreso(idTrabajador,  horaActual, "Pendiente");
+                asistenciaManager.registrarIngreso(idTrabajador, horaActual, "Pendiente");
                 System.out.println("Ingreso automático registrado para ID " + idTrabajador + " (pendiente lugar)");
-           } else if (asistencia.getHora_Salida() == null) {
+            } else if (asistencia.getHora_Salida() == null) {
                 asistenciaManager.registrarSalida(idTrabajador, horaActual, "Salida automática");
                 System.out.println("Salida automática registrada para ID " + idTrabajador);
             } else {

@@ -100,6 +100,31 @@ public class AsistenciaManager {
         return asistenciaDAO.actualizar(asistencia);
     }
 
+    public boolean registrarSalidaPorId(int idAsistencia,
+            int idTrabajador,
+            LocalDateTime horaSalida,
+            String detalleLabor) throws SQLException {
+
+        Asistencia asistencia = asistenciaDAO
+                .buscarPorIdAsistenciaEidTrabajador(idAsistencia, idTrabajador);
+
+        if (asistencia == null) {
+            throw new IllegalStateException("No se encontró la asistencia con ese ID para el trabajador.");
+        }
+
+        if (asistencia.getHora_Salida() != null) {
+            throw new IllegalStateException("La salida ya fue registrada.");
+        }
+
+        asistencia.setHora_Salida(horaSalida);
+        asistencia.setDetalleLabor(detalleLabor);
+
+        // Aquí mantienes tu misma lógica de cálculo
+        calcularHorasTrabajadas(asistencia);
+
+        return asistenciaDAO.actualizar(asistencia);
+    }
+
     /**
      * Calcula las horas trabajadas y horas extras de una asistencia.
      *
@@ -109,16 +134,14 @@ public class AsistenciaManager {
         LocalDateTime horaIngreso = (asistencia.getHora_ingreso());
         LocalDateTime horaSalida = asistencia.getHora_Salida();
 
-        
         if (horaSalida == null) {
             return; // No se puede calcular sin hora de salida
         }
-        
-        
+
         // Calcular total de minutos trabajados
         long minutosTotal = ChronoUnit.MINUTES.between(horaIngreso, horaSalida);
         Logger.info("Minutos calculados: " + minutosTotal);
-        
+
         LocalTime timeIngreso = horaIngreso.toLocalTime();
         LocalTime timeSalida = horaSalida.toLocalTime();
         // Restar hora de almuerzo si corresponde

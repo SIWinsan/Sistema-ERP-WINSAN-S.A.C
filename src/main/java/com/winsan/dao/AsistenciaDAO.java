@@ -4,9 +4,11 @@ import com.sun.jna.platform.win32.Sspi.TimeStamp;
 import com.winsan.model.Asistencia;
 import com.winsan.util.DatabaseConnection;
 import com.winsan.util.Logger;
+import java.math.BigDecimal;
 
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -97,6 +99,25 @@ public class AsistenciaDAO {
         return null;
     }
 
+    public Asistencia buscarPorIdAsistenciaEidTrabajador(int idAsistencia, int idTrabajador) {
+        String sql = "SELECT * FROM Asistencia WHERE id_asistencia = ?  AND id_trabajador = ? ";
+
+        try (Connection conn = dbConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, idAsistencia);
+            stmt.setInt(2, idTrabajador);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return mapearResultSet(rs);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al buscar asistencia por ID de trabajador y de asistencia : " + e.getMessage());
+        }
+        return null;
+    }
+    
     /**
      * Busca asistencia por trabajador y fecha.
      *
@@ -253,7 +274,6 @@ public class AsistenciaDAO {
                 + "AND fecha_ingreso BETWEEN ? AND ? "
                 + "ORDER BY fecha_ingreso DESC";
         try (Connection conn = dbConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
-
             Timestamp inicio = Timestamp.valueOf(fechaInicio.atStartOfDay());
             Timestamp fin = Timestamp.valueOf(fechaFin.atTime(23, 59, 59));
 
@@ -517,5 +537,40 @@ public class AsistenciaDAO {
         }
         return false;
     }
-    
+    public boolean registrarSalidaPorIdYTrabajador(int idAsistencia,
+                                               int idTrabajador,
+                                               LocalDateTime horaSalida,
+                                               String detalleLabor,
+                                               BigDecimal horasTrabajadas,
+                                               BigDecimal horasExtras25,
+                                               BigDecimal horasExtras35,
+                                               BigDecimal dobleTurno) throws SQLException {
+
+    String sql = "UPDATE asistencia SET fecha_salida = ?, detalle_labor = ?, "
+            + "horas_trabajadas = ?, horas_extras_25 = ?, "
+            + "horas_extras_35 = ?, doble_turno = ? "
+            + "WHERE id_asistencia = ? "
+            + "AND id_trabajador = ? "
+            + "AND fecha_salida IS NULL";
+
+    try (Connection conn = dbConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setTimestamp(1, Timestamp.valueOf(horaSalida));
+        stmt.setString(2, detalleLabor);
+        stmt.setBigDecimal(3, horasTrabajadas);
+        stmt.setBigDecimal(4, horasExtras25);
+        stmt.setBigDecimal(5, horasExtras35);
+        stmt.setBigDecimal(6, dobleTurno);
+
+        stmt.setInt(7, idAsistencia);
+        stmt.setInt(8, idTrabajador);
+
+        return stmt.executeUpdate() > 0;
+
+    } catch (SQLException ex) {
+        Logger.error("[DAO] Error en registrarSalidaPorIdYTrabajador: " + ex.getMessage());
+        throw ex;
+    }
+}
 }

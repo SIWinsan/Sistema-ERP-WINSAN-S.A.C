@@ -150,7 +150,7 @@ public class Asistencia {
      * @return Suma de horas extras al 25% y 35%
      */
     public BigDecimal getTotalHorasExtras() {
-        return horasExtras25.add(horasExtras35);
+        return horasExtras25.add(horasExtras35).add(dobleTurno);
     }
 
     /**
