@@ -159,6 +159,7 @@ public class Asistencia {
         return horasTrabajadas.add(getTotalHorasExtras());
     }
 
+    
     /**
      * Verifica si el trabajador ha registrado salida.
      * @return true si hay hora de salida registrada

@@ -157,7 +157,7 @@ public class AsistenciaManager {
         long minutosTotal = ChronoUnit.MINUTES.between(ingreso, salida);
 
         // 🔹 Restar comidas automáticamente
-        long descuentoMinutos = calcularDescuentoComidas( salida.toLocalTime());
+        long descuentoMinutos = calcularDescuentoComidas(ingreso, salida);
         minutosTotal -= descuentoMinutos;
 
         if (minutosTotal < 0) {
@@ -209,23 +209,36 @@ public class AsistenciaManager {
         }
     }
 
-  public long calcularDescuentoComidas(LocalTime salida) {
-    long descuento = 0;
+    public long calcularDescuentoComidas(LocalDateTime ingreso, LocalDateTime salida) {
 
-    if (salida.isAfter(LocalTime.of(7, 0))) {
-        descuento += 60; // desayuno
+        long descuento = 0;
+
+        LocalTime horaSalida = salida.toLocalTime();
+        LocalDate fecha = ingreso.toLocalDate();
+
+        // 🍳 DESAYUNO
+        if (!horaSalida.isBefore(LocalTime.of(7, 0)) && !ingreso.toLocalDate().equals(salida.toLocalDate())) {
+            descuento += 60;
+        }
+
+        // 🍛 ALMUERZO
+        LocalDateTime almuerzoInicio = fecha.atTime(8, 0);
+        LocalDateTime almuerzoFin = fecha.atTime(21, 0);
+
+        if (intersecta(ingreso, salida, almuerzoInicio, almuerzoFin)) {
+            descuento += 60;
+        }
+
+        // 🌙 CENA
+        LocalDateTime cenaInicio = fecha.atTime(22, 0);
+        LocalDateTime cenaFin = fecha.plusDays(1).atTime(0, 0);
+
+        if (intersecta(ingreso, salida, cenaInicio, cenaFin)) {
+            descuento += 60;
+        }
+
+        return descuento;
     }
-
-    if (!salida.isBefore(LocalTime.of(13, 0))) {
-        descuento += 60; // almuerzo
-    }
-
-    if (!salida.isBefore(LocalTime.of(22, 0))) {
-        descuento += 60; // cena
-    }
-
-    return descuento;
-}
 
     private boolean intersecta(LocalDateTime inicioTurno,
             LocalDateTime finTurno,

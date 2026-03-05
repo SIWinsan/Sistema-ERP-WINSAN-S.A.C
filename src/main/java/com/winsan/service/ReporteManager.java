@@ -77,23 +77,23 @@ public class ReporteManager {
             // Crear encabezados
             Row headerRow = sheet.createRow(0);
             String[] headers = {
-                "Fecha", // 0
-                "DNI", // 1
-                "Trabajador", // 2
-                "Cargo", // 3
-                "Hora Ingreso", // 4
-                "Hora Salida", // 5
-                "Lugar", // 6
-                "Detalle Labor", // 7
-                "Horas Brutas", // 8
-                "Descuento Comida", // 9
-                "Horas Netas", // 10
-                "Horas 8h", // 11
-                "Horas Extras 25%", // 12
-                "Horas Extras 35%", // 13
-                "Doble Turno", // 14
-                "Total Horas Extras", // 15
-                "Feriado/Domingo" // 16
+                "Fecha",
+                "DNI",
+                "Trabajador",
+                "Cargo",
+                "Hora Ingreso",
+                "Hora Salida",
+                "Lugar",
+                "Detalle Labor",
+                "Horas Trabajadas",
+                "Horas Descuento Comida (Desayuno - Almuerzo - Cena)",
+                "Total de Horas Trabajadas",
+                "Horas Trabajadas (Primeras 8h)",
+                "Horas Extras 25%",
+                "Horas Extras 35%",
+                "Doble Turno",
+                "Total Horas Extras",
+                "Feriado/Domingo"
             };
 
             for (int i = 0; i < headers.length; i++) {
@@ -154,17 +154,21 @@ public class ReporteManager {
             headerStyle.setFillForegroundColor(IndexedColors.LIGHT_GREEN.getIndex());
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
-            // 🔥 NUEVOS ENCABEZADOS COMPLETOS
             String[] headers = {
-                "Fecha", "DNI", "Trabajador", "Cargo",
-                "Hora Ingreso", "Hora Salida", "Lugar",
+                "Fecha",
+                "DNI",
+                "Trabajador",
+                "Cargo",
+                "Hora Ingreso",
+                "Hora Salida",
+                "Lugar",
                 "Detalle Labor",
                 "Horas Trabajadas",
-                "Horas Descuento Comida",
-                "Total Horas Reales",
-                "Primeras 8h",
-                "HE 25%",
-                "HE 35%",
+                "Horas Descuento Comida (Desayuno - Almuerzo - Cena)",
+                "Total de Horas Trabajadas",
+                "Horas Trabajadas (Primeras 8h)",
+                "Horas Extras 25%",
+                "Horas Extras 35%",
                 "Doble Turno",
                 "Total Horas Extras",
                 "Feriado/Domingo"
@@ -185,8 +189,13 @@ public class ReporteManager {
 
             DateTimeFormatter dateFormatter
                     = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
             DateTimeFormatter timeFormatter
                     = DateTimeFormatter.ofPattern("HH:mm");
+
+            CellStyle timeStyle = workbook.createCellStyle();
+            short timeFormat = workbook.createDataFormat().getFormat("[h]:mm");
+            timeStyle.setDataFormat(timeFormat);
 
             for (Asistencia asistencia : asistencias) {
 
@@ -198,34 +207,6 @@ public class ReporteManager {
                 }
 
                 Row row = sheet.createRow(rowNum++);
-
-                // 🔥 Recalcular para asegurar coherencia
-                asistenciaManager.actualizarAsistencia(asistencia);
-
-                BigDecimal horasNormales
-                        = asistencia.getHorasTrabajadas() != null
-                        ? asistencia.getHorasTrabajadas()
-                        : BigDecimal.ZERO;
-
-                BigDecimal he25
-                        = asistencia.getHorasExtras25() != null
-                        ? asistencia.getHorasExtras25()
-                        : BigDecimal.ZERO;
-
-                BigDecimal he35
-                        = asistencia.getHorasExtras35() != null
-                        ? asistencia.getHorasExtras35()
-                        : BigDecimal.ZERO;
-
-                BigDecimal dobleTurno
-                        = asistencia.getDobleTurno() != null
-                        ? asistencia.getDobleTurno()
-                        : BigDecimal.ZERO;
-
-                BigDecimal totalExtras = he25.add(he35).add(dobleTurno);
-
-                BigDecimal totalHorasReales
-                        = horasNormales.add(totalExtras);
 
                 row.createCell(0).setCellValue(
                         asistencia.getHora_ingreso().format(dateFormatter));
@@ -243,26 +224,75 @@ public class ReporteManager {
                         : "No registrada");
 
                 row.createCell(6).setCellValue(asistencia.getLugarTrabajo());
+
                 row.createCell(7).setCellValue(
                         asistencia.getDetalleLabor() != null
                         ? asistencia.getDetalleLabor() : "");
 
-                row.createCell(8).setCellValue(horasNormales.doubleValue());
+                double horasTrabajadas = asistencia.getTotalHorasDia() != null
+                        ? asistencia.getTotalHorasDia().doubleValue() : 0;
 
-                // 🔥 Descuento comida (estimado)
-                row.createCell(9).setCellValue(
-                        totalHorasReales.doubleValue() - horasNormales.doubleValue());
+                double extras25 = asistencia.getHorasExtras25() != null
+                        ? asistencia.getHorasExtras25().doubleValue() : 0;
 
-                row.createCell(10).setCellValue(totalHorasReales.doubleValue());
+                double extras35 = asistencia.getHorasExtras35() != null
+                        ? asistencia.getHorasExtras35().doubleValue() : 0;
 
-                row.createCell(11).setCellValue(
-                        horasNormales.min(new BigDecimal("8")).doubleValue());
+                double dobleTurno = asistencia.getDobleTurno() != null
+                        ? asistencia.getDobleTurno().doubleValue() : 0;
 
-                row.createCell(12).setCellValue(he25.doubleValue());
-                row.createCell(13).setCellValue(he35.doubleValue());
-                row.createCell(14).setCellValue(dobleTurno.doubleValue());
-                row.createCell(15).setCellValue(totalExtras.doubleValue());
+                /* calcular descuento comida usando tu manager */
+                double descuentoComida = 0;
 
+                if (asistencia.getHora_Salida() != null) {
+                    long descuentoMin = asistenciaManager.calcularDescuentoComidas(asistencia.getHora_ingreso(),
+                            asistencia.getHora_Salida());
+
+                    descuentoComida = descuentoMin / 60.0;
+                }
+
+                double totalHoras = horasTrabajadas - descuentoComida;
+
+                if (totalHoras < 0) {
+                    totalHoras = 0;
+                }
+
+                double primeras8 = Math.min(8, totalHoras);
+
+                double totalExtras = extras25 + extras35 + dobleTurno;
+
+                /* escribir en excel */
+                Cell c8 = row.createCell(8);
+                c8.setCellValue(horasTrabajadas / 24);
+                c8.setCellStyle(timeStyle);
+
+                Cell c9 = row.createCell(9);
+                c9.setCellValue(descuentoComida / 24);
+                c9.setCellStyle(timeStyle);
+
+                Cell c10 = row.createCell(10);
+                c10.setCellValue(totalHoras / 24);
+                c10.setCellStyle(timeStyle);
+
+                Cell c11 = row.createCell(11);
+                c11.setCellValue(primeras8 / 24);
+                c11.setCellStyle(timeStyle);
+
+                Cell c12 = row.createCell(12);
+                c12.setCellValue(extras25 / 24);
+                c12.setCellStyle(timeStyle);
+
+                Cell c13 = row.createCell(13);
+                c13.setCellValue(extras35 / 24);
+                c13.setCellStyle(timeStyle);
+
+                Cell c14 = row.createCell(14);
+                c14.setCellValue(dobleTurno / 24);
+                c14.setCellStyle(timeStyle);
+
+                Cell c15 = row.createCell(15);
+                c15.setCellValue(totalExtras / 24);
+                c15.setCellStyle(timeStyle);
                 row.createCell(16).setCellValue(
                         asistencia.isEsFeriadoDomingo() ? "Sí" : "No");
             }
@@ -273,6 +303,7 @@ public class ReporteManager {
 
             try (FileOutputStream fileOut
                     = new FileOutputStream(rutaArchivo)) {
+
                 workbook.write(fileOut);
             }
 
