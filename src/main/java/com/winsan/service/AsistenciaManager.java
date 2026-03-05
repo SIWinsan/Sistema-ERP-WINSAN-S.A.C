@@ -29,9 +29,18 @@ public class AsistenciaManager {
 
     // Constantes para cálculos
     private static final LocalTime HORA_INICIO_JORNADA = LocalTime.of(8, 0);
+    private static final LocalTime hora_inicio_almuerzo = LocalTime.of(8, 0);
+    private static final LocalTime hora_fin_almuerzo = LocalTime.of(21, 0);
+    private static final LocalTime hora_inicio_desayuno = LocalTime.of(00, 0);
+    private static final LocalTime hora_fin_desayuno = LocalTime.of(7, 0);
+    private static final LocalTime hora_inicio_Cena = LocalTime.of(22, 0);
+    private static final LocalTime hora_fin_cena = LocalTime.of(00, 0);
     private static final LocalTime HORA_FIN_JORNADA = LocalTime.of(17, 0);
     private static final LocalTime HORA_INICIO_ALMUERZO = LocalTime.of(12, 0);
     private static final LocalTime HORA_FIN_ALMUERZO = LocalTime.of(13, 0);
+    private static final BigDecimal horaDesayuno = new BigDecimal("1.00");
+    private static final BigDecimal horaAlmuerzo = new BigDecimal("1.00");
+    private static final BigDecimal hora_cena = new BigDecimal("1.00");
     private static final BigDecimal HORAS_JORNADA_NORMAL = new BigDecimal("8.00");
     private static final BigDecimal PORCENTAJE_EXTRA_25 = new BigDecimal("1.25");
     private static final BigDecimal PORCENTAJE_EXTRA_35 = new BigDecimal("1.35");
@@ -131,70 +140,100 @@ public class AsistenciaManager {
      * @param asistencia Objeto Asistencia a calcular
      */
     private void calcularHorasTrabajadas(Asistencia asistencia) {
-        LocalDateTime horaIngreso = (asistencia.getHora_ingreso());
-        LocalDateTime horaSalida = asistencia.getHora_Salida();
 
-        if (horaSalida == null) {
-            return; // No se puede calcular sin hora de salida
+        LocalDateTime ingreso = asistencia.getHora_ingreso();
+        LocalDateTime salida = asistencia.getHora_Salida();
+
+        if (salida == null) {
+            return;
         }
 
-        // Calcular total de minutos trabajados
-        long minutosTotal = ChronoUnit.MINUTES.between(horaIngreso, horaSalida);
-        Logger.info("Minutos calculados: " + minutosTotal);
-
-        LocalTime timeIngreso = horaIngreso.toLocalTime();
-        LocalTime timeSalida = horaSalida.toLocalTime();
-        // Restar hora de almuerzo si corresponde
-        if (timeIngreso.isBefore(HORA_FIN_ALMUERZO) && timeSalida.isAfter(HORA_INICIO_ALMUERZO)) {
-            minutosTotal -= 60; // Restar 1 hora de almuerzo
+        // 🔹 Si salida es antes que ingreso, asumimos que cruzó medianoche
+        if (salida.isBefore(ingreso)) {
+            salida = salida.plusDays(1);
         }
 
-        // Convertir a horas decimales
-        BigDecimal horasTotal = new BigDecimal(minutosTotal).divide(new BigDecimal("60"), 2, RoundingMode.HALF_UP);
-        Logger.info("Horas total: " + horasTotal);
+        // 🔹 Calcular minutos totales reales
+        long minutosTotal = ChronoUnit.MINUTES.between(ingreso, salida);
+
+        // 🔹 Restar comidas automáticamente
+        long descuentoMinutos = calcularDescuentoComidas( salida.toLocalTime());
+        minutosTotal -= descuentoMinutos;
+
+        if (minutosTotal < 0) {
+            minutosTotal = 0;
+        }
+
+        BigDecimal horasTotal = new BigDecimal(minutosTotal)
+                .divide(new BigDecimal("60"), 2, RoundingMode.HALF_UP);
+
+        // 🔹 Feriado o domingo
         if (asistencia.isEsFeriadoDomingo()) {
-            // En feriados y domingos, todas las horas se pagan al doble
             asistencia.setHorasTrabajadas(BigDecimal.ZERO);
             asistencia.setHorasExtras25(BigDecimal.ZERO);
+            asistencia.setHorasExtras35(BigDecimal.ZERO);
             asistencia.setDobleTurno(horasTotal);
-        } else {
-            // Calcular horas normales y extras
-            if (horasTotal.compareTo(HORAS_JORNADA_NORMAL) <= 0) {
-                // Solo horas normales
-                asistencia.setHorasTrabajadas(horasTotal);
-                asistencia.setHorasExtras25(BigDecimal.ZERO);
-                asistencia.setHorasExtras35(BigDecimal.ZERO);
-
-            } else {
-                // Hay horas extras
-                asistencia.setHorasTrabajadas(HORAS_JORNADA_NORMAL);
-
-                BigDecimal horasExtrasTotal = horasTotal.subtract(HORAS_JORNADA_NORMAL);
-
-                if (horasExtrasTotal.compareTo(BigDecimal.ZERO) > 0) {
-
-                    // --- HE 25% (máximo 2 horas)
-                    BigDecimal horas25 = horasExtrasTotal.min(new BigDecimal("2"));
-                    asistencia.setHorasExtras25(horas25);
-
-                    BigDecimal restante = horasExtrasTotal.subtract(horas25);
-
-                    // --- HE 35% (máximo 6 horas)
-                    BigDecimal horas35 = restante.min(new BigDecimal("6"));
-                    asistencia.setHorasExtras35(horas35);
-
-                    restante = restante.subtract(horas35);
-
-                    // --- Doble turno (todo lo que quede)
-                    if (restante.compareTo(BigDecimal.ZERO) > 0) {
-                        asistencia.setDobleTurno(restante);
-                    } else {
-                        asistencia.setDobleTurno(BigDecimal.ZERO);
-                    }
-                }
-
-            }
+            return;
         }
+
+        // 🔹 Jornada normal 8h
+        BigDecimal jornadaNormal = new BigDecimal("8.00");
+
+        if (horasTotal.compareTo(jornadaNormal) <= 0) {
+
+            asistencia.setHorasTrabajadas(horasTotal);
+            asistencia.setHorasExtras25(BigDecimal.ZERO);
+            asistencia.setHorasExtras35(BigDecimal.ZERO);
+            asistencia.setDobleTurno(BigDecimal.ZERO);
+
+        } else {
+
+            asistencia.setHorasTrabajadas(jornadaNormal);
+
+            BigDecimal extras = horasTotal.subtract(jornadaNormal);
+
+            // HE 25% → máximo 2 horas
+            BigDecimal he25 = extras.min(new BigDecimal("2"));
+            asistencia.setHorasExtras25(he25);
+
+            BigDecimal restante = extras.subtract(he25);
+
+            // HE 35% → máximo 6 horas
+            BigDecimal he35 = restante.min(new BigDecimal("6"));
+            asistencia.setHorasExtras35(he35);
+
+            restante = restante.subtract(he35);
+
+            // Doble turno → lo que quede
+            asistencia.setDobleTurno(restante.max(BigDecimal.ZERO));
+        }
+    }
+
+  public long calcularDescuentoComidas(LocalTime salida) {
+    long descuento = 0;
+
+    if (salida.isAfter(LocalTime.of(7, 0))) {
+        descuento += 60; // desayuno
+    }
+
+    if (!salida.isBefore(LocalTime.of(13, 0))) {
+        descuento += 60; // almuerzo
+    }
+
+    if (!salida.isBefore(LocalTime.of(22, 0))) {
+        descuento += 60; // cena
+    }
+
+    return descuento;
+}
+
+    private boolean intersecta(LocalDateTime inicioTurno,
+            LocalDateTime finTurno,
+            LocalDateTime inicioRango,
+            LocalDateTime finRango) {
+
+        return !finTurno.isBefore(inicioRango)
+                && !inicioTurno.isAfter(finRango);
     }
 
     /**

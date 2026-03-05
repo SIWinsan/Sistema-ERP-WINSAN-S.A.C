@@ -18,8 +18,11 @@ import com.winsan.model.*;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -35,10 +38,11 @@ import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 /**
- * Gestor de reportes que maneja la generación y exportación de informes
- * en formatos PDF y Excel para todos los módulos del sistema.
+ * Gestor de reportes que maneja la generación y exportación de informes en
+ * formatos PDF y Excel para todos los módulos del sistema.
  */
 public class ReporteManager {
+
     private TrabajadorDAO trabajadorDAO;
     private EPPDAO eppDAO;
     private AsignacionEPPDAO asignacionDAO;
@@ -72,8 +76,25 @@ public class ReporteManager {
 
             // Crear encabezados
             Row headerRow = sheet.createRow(0);
-            String[] headers = {"ID", "Nombre", "Descripción", "Stock Total",
-                    "Stock Disponible", "Stock Entregado", "Unidad Medida"};
+            String[] headers = {
+                "Fecha", // 0
+                "DNI", // 1
+                "Trabajador", // 2
+                "Cargo", // 3
+                "Hora Ingreso", // 4
+                "Hora Salida", // 5
+                "Lugar", // 6
+                "Detalle Labor", // 7
+                "Horas Brutas", // 8
+                "Descuento Comida", // 9
+                "Horas Netas", // 10
+                "Horas 8h", // 11
+                "Horas Extras 25%", // 12
+                "Horas Extras 35%", // 13
+                "Doble Turno", // 14
+                "Total Horas Extras", // 15
+                "Feriado/Domingo" // 16
+            };
 
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -98,7 +119,7 @@ public class ReporteManager {
                 }
             }
 
-            // Ajustar ancho de columnas
+            // Ajustar ancho de columnasax
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
             }
@@ -118,11 +139,14 @@ public class ReporteManager {
     /**
      * Genera reporte de asistencia por período en Excel.
      */
-    public boolean generarReporteAsistenciaExcel(String rutaArchivo, LocalDate fechaInicio, LocalDate fechaFin) {
+    public boolean generarReporteAsistenciaExcel(String rutaArchivo,
+            LocalDate fechaInicio,
+            LocalDate fechaFin) {
+
         try (Workbook workbook = new XSSFWorkbook()) {
+
             Sheet sheet = workbook.createSheet("Asistencia");
 
-            // Crear estilos
             CellStyle headerStyle = workbook.createCellStyle();
             org.apache.poi.ss.usermodel.Font headerFont = workbook.createFont();
             headerFont.setBold(true);
@@ -130,18 +154,23 @@ public class ReporteManager {
             headerStyle.setFillForegroundColor(IndexedColors.LIGHT_GREEN.getIndex());
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
-            // Información del reporte
-            Row titleRow = sheet.createRow(0);
-            Cell titleCell = titleRow.createCell(0);
-            titleCell.setCellValue("Reporte de Asistencia - " +
-                    fechaInicio.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " al " +
-                    fechaFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            // 🔥 NUEVOS ENCABEZADOS COMPLETOS
+            String[] headers = {
+                "Fecha", "DNI", "Trabajador", "Cargo",
+                "Hora Ingreso", "Hora Salida", "Lugar",
+                "Detalle Labor",
+                "Horas Trabajadas",
+                "Horas Descuento Comida",
+                "Total Horas Reales",
+                "Primeras 8h",
+                "HE 25%",
+                "HE 35%",
+                "Doble Turno",
+                "Total Horas Extras",
+                "Feriado/Domingo"
+            };
 
-            // Encabezados
-            Row headerRow = sheet.createRow(2);
-            String[] headers = {"Fecha", "DNI", "Trabajador", "Cargo", "Hora Ingreso",
-                    "Hora Salida", "Lugar", "Detalle Labor","Horas Trabajadas", "Horas Extras 25%",
-                    "Horas Extras 35%", "Total Horas Extras", "Feriado/Domingo"};
+            Row headerRow = sheet.createRow(0);
 
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -149,52 +178,107 @@ public class ReporteManager {
                 cell.setCellStyle(headerStyle);
             }
 
-            // Obtener datos
-            List<Asistencia> asistencias = asistenciaDAO.obtenerPorRangoFechas(fechaInicio, fechaFin);
-            int rowNum = 3;
+            List<Asistencia> asistencias
+                    = asistenciaDAO.obtenerPorRangoFechas(fechaInicio, fechaFin);
 
-            DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+            int rowNum = 1;
 
-            if (asistencias != null) {
-                for (Asistencia asistencia : asistencias) {
-                    Trabajador trabajador = trabajadorDAO.buscarPorId(asistencia.getIdTrabajador());
-                    if (trabajador == null) continue;
+            DateTimeFormatter dateFormatter
+                    = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            DateTimeFormatter timeFormatter
+                    = DateTimeFormatter.ofPattern("HH:mm");
 
-                    Row row = sheet.createRow(rowNum++);
-                    row.createCell(0).setCellValue(asistencia.getHora_ingreso().toLocalDate()!= null ? asistencia.getHora_ingreso().format(dateFormatter) : "");
-                    row.createCell(1).setCellValue(trabajador.getDni());
-                    row.createCell(2).setCellValue(trabajador.getNombreCompleto());
-                    row.createCell(3).setCellValue(trabajador.getCargo());
-                    row.createCell(4).setCellValue(asistencia.getHora_ingreso().toLocalTime() != null ? asistencia.getHora_ingreso().format(timeFormatter) : "");
-                    row.createCell(5).setCellValue(asistencia.getHora_Salida().toLocalTime() != null ?
-                            asistencia.getHora_Salida().format(timeFormatter) : "No registrada");
-                    row.createCell(6).setCellValue(asistencia.getLugarTrabajo() != null ? asistencia.getLugarTrabajo() : "");
-                    row.createCell(7).setCellValue(asistencia.getDetalleLabor()!= null ? asistencia.getDetalleLabor() : "");
-                    row.createCell(8).setCellValue(asistencia.getHorasTrabajadas() != null ?
-                            asistencia.getHorasTrabajadas().doubleValue() : 0);
-                    row.createCell(9).setCellValue(asistencia.getHorasExtras25() != null ?
-                            asistencia.getHorasExtras25().doubleValue() : 0);
-                    row.createCell(10).setCellValue(asistencia.getHorasExtras35() != null ?
-                            asistencia.getHorasExtras35().doubleValue() : 0);
-                    row.createCell(11).setCellValue(asistencia.getTotalHorasExtras() != null ?
-                            asistencia.getTotalHorasExtras().doubleValue() : 0);
-                    row.createCell(12).setCellValue(asistencia.isEsFeriadoDomingo() ? "Sí" : "No");
+            for (Asistencia asistencia : asistencias) {
+
+                Trabajador trabajador
+                        = trabajadorDAO.buscarPorId(asistencia.getIdTrabajador());
+
+                if (trabajador == null) {
+                    continue;
                 }
+
+                Row row = sheet.createRow(rowNum++);
+
+                // 🔥 Recalcular para asegurar coherencia
+                asistenciaManager.actualizarAsistencia(asistencia);
+
+                BigDecimal horasNormales
+                        = asistencia.getHorasTrabajadas() != null
+                        ? asistencia.getHorasTrabajadas()
+                        : BigDecimal.ZERO;
+
+                BigDecimal he25
+                        = asistencia.getHorasExtras25() != null
+                        ? asistencia.getHorasExtras25()
+                        : BigDecimal.ZERO;
+
+                BigDecimal he35
+                        = asistencia.getHorasExtras35() != null
+                        ? asistencia.getHorasExtras35()
+                        : BigDecimal.ZERO;
+
+                BigDecimal dobleTurno
+                        = asistencia.getDobleTurno() != null
+                        ? asistencia.getDobleTurno()
+                        : BigDecimal.ZERO;
+
+                BigDecimal totalExtras = he25.add(he35).add(dobleTurno);
+
+                BigDecimal totalHorasReales
+                        = horasNormales.add(totalExtras);
+
+                row.createCell(0).setCellValue(
+                        asistencia.getHora_ingreso().format(dateFormatter));
+
+                row.createCell(1).setCellValue(trabajador.getDni());
+                row.createCell(2).setCellValue(trabajador.getNombreCompleto());
+                row.createCell(3).setCellValue(trabajador.getCargo());
+
+                row.createCell(4).setCellValue(
+                        asistencia.getHora_ingreso().format(timeFormatter));
+
+                row.createCell(5).setCellValue(
+                        asistencia.getHora_Salida() != null
+                        ? asistencia.getHora_Salida().format(timeFormatter)
+                        : "No registrada");
+
+                row.createCell(6).setCellValue(asistencia.getLugarTrabajo());
+                row.createCell(7).setCellValue(
+                        asistencia.getDetalleLabor() != null
+                        ? asistencia.getDetalleLabor() : "");
+
+                row.createCell(8).setCellValue(horasNormales.doubleValue());
+
+                // 🔥 Descuento comida (estimado)
+                row.createCell(9).setCellValue(
+                        totalHorasReales.doubleValue() - horasNormales.doubleValue());
+
+                row.createCell(10).setCellValue(totalHorasReales.doubleValue());
+
+                row.createCell(11).setCellValue(
+                        horasNormales.min(new BigDecimal("8")).doubleValue());
+
+                row.createCell(12).setCellValue(he25.doubleValue());
+                row.createCell(13).setCellValue(he35.doubleValue());
+                row.createCell(14).setCellValue(dobleTurno.doubleValue());
+                row.createCell(15).setCellValue(totalExtras.doubleValue());
+
+                row.createCell(16).setCellValue(
+                        asistencia.isEsFeriadoDomingo() ? "Sí" : "No");
             }
 
-            // Ajustar ancho de columnas
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
             }
 
-            // Guardar archivo
-            try (FileOutputStream fileOut = new FileOutputStream(rutaArchivo)) {
+            try (FileOutputStream fileOut
+                    = new FileOutputStream(rutaArchivo)) {
                 workbook.write(fileOut);
             }
 
             return true;
-        } catch (IOException e) {
+
+        } catch (Exception e) {
             e.printStackTrace();
             return false;
         }
@@ -225,7 +309,7 @@ public class ReporteManager {
             // Encabezados
             Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
             String[] headers = {"DNI", "Trabajador", "Sueldo Neto", "Adelantos",
-                    "Préstamos", "Bonos", "CTS", "Gratificaciones", "Monto Neto"};
+                "Préstamos", "Bonos", "CTS", "Gratificaciones", "Monto Neto"};
 
             for (String header : headers) {
                 PdfPCell cell = new PdfPCell(new Phrase(header, headerFont));
@@ -244,7 +328,9 @@ public class ReporteManager {
             if (pagos != null) {
                 for (Pago pago : pagos) {
                     Trabajador trabajador = trabajadorDAO.buscarPorId(pago.getIdTrabajador());
-                    if (trabajador == null) continue;
+                    if (trabajador == null) {
+                        continue;
+                    }
 
                     BigDecimal sueldo = pago.getSueldoNeto() != null ? pago.getSueldoNeto() : BigDecimal.ZERO;
                     BigDecimal adelantos = pago.getAdelantos() != null ? pago.getAdelantos() : BigDecimal.ZERO;
@@ -299,8 +385,8 @@ public class ReporteManager {
 
             // Título
             Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16);
-            String titulo = idTrabajador > 0 ?
-                    "Reporte de EPP por Trabajador" : "Reporte General de EPP Entregado";
+            String titulo = idTrabajador > 0
+                    ? "Reporte de EPP por Trabajador" : "Reporte General de EPP Entregado";
             Paragraph title = new Paragraph(titulo, titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
             title.setSpacingAfter(20);
@@ -322,8 +408,8 @@ public class ReporteManager {
                 List<Trabajador> trabajadores = trabajadorDAO.obtenerActivos();
                 if (trabajadores != null) {
                     for (Trabajador trabajador : trabajadores) {
-                        document.add(new Paragraph("Trabajador: " + trabajador.getNombreCompleto() +
-                                " (" + trabajador.getDni() + ")", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12)));
+                        document.add(new Paragraph("Trabajador: " + trabajador.getNombreCompleto()
+                                + " (" + trabajador.getDni() + ")", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12)));
                         generarTablaEPPTrabajador(document, trabajador.getIdTrabajador());
                         document.add(new Paragraph(" "));
                     }
@@ -426,7 +512,7 @@ public class ReporteManager {
             // Encabezados
             Row headerRow = sheet.createRow(2);
             String[] headers = {"Nombre EPP", "Stock Total", "Stock Disponible",
-                    "Stock Entregado", "% Disponible", "Estado"};
+                "Stock Entregado", "% Disponible", "Estado"};
 
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -446,8 +532,8 @@ public class ReporteManager {
                     row.createCell(2).setCellValue(epp.getStockDisponible());
                     row.createCell(3).setCellValue(epp.getStockEntregado());
 
-                    double porcentaje = epp.getStockTotal() > 0 ?
-                            (double) epp.getStockDisponible() / epp.getStockTotal() * 100 : 0;
+                    double porcentaje = epp.getStockTotal() > 0
+                            ? (double) epp.getStockDisponible() / epp.getStockTotal() * 100 : 0;
                     row.createCell(4).setCellValue(String.format("%.1f%%", porcentaje));
 
                     Cell estadoCell = row.createCell(5);

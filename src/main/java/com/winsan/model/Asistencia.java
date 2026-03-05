@@ -61,8 +61,6 @@ public class Asistencia {
     public void setIdPagoHoras(int idPagoHoras) {
         this.idPagoHoras = idPagoHoras;
     }
-
-     
     
     public void setIdAsistencia(int idAsistencia) {
         this.idAsistencia = idAsistencia;
@@ -181,6 +179,7 @@ public class Asistencia {
                 ", horasTrabajadas=" + horasTrabajadas +
                 ", horasExtras25=" + horasExtras25 +
                 ", horasExtras35=" + horasExtras35 +
+                ", horasExtras35=" + dobleTurno +
                 ", esFeriadoDomingo=" + esFeriadoDomingo +
                 '}';
     }
