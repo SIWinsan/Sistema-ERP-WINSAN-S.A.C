@@ -147,10 +147,14 @@ public class Asistencia {
      * Calcula el total de horas extras.
      * @return Suma de horas extras al 25% y 35%
      */
-    public BigDecimal getTotalHorasExtras() {
-        return horasExtras25.add(horasExtras35).add(dobleTurno);
-    }
+   public BigDecimal getTotalHorasExtras() {
 
+    BigDecimal he25 = horasExtras25 != null ? horasExtras25 : BigDecimal.ZERO;
+    BigDecimal he35 = horasExtras35 != null ? horasExtras35 : BigDecimal.ZERO;
+    BigDecimal dt   = dobleTurno != null ? dobleTurno : BigDecimal.ZERO;
+
+    return he25.add(he35).add(dt);
+}
     /**
      * Calcula el total de horas del día (trabajadas + extras).
      * @return Total de horas del día

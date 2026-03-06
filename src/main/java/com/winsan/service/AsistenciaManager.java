@@ -217,10 +217,13 @@ public class AsistenciaManager {
         LocalDate fecha = ingreso.toLocalDate();
 
         // 🍳 DESAYUNO
-        if (!horaSalida.isBefore(LocalTime.of(7, 0)) && !ingreso.toLocalDate().equals(salida.toLocalDate())) {
+        LocalTime limiteDesayuno = LocalTime.of(7, 0);
+
+        if ((horaSalida.isBefore(limiteDesayuno) || horaSalida.equals(limiteDesayuno))
+                && !ingreso.toLocalDate().equals(salida.toLocalDate())) {
+
             descuento += 60;
         }
-
         // 🍛 ALMUERZO
         LocalDateTime almuerzoInicio = fecha.atTime(8, 0);
         LocalDateTime almuerzoFin = fecha.atTime(21, 0);

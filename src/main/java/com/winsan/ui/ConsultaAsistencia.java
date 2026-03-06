@@ -124,9 +124,9 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         gbc.gridx = 1;
         gbc.weightx = 1.0;
         JComboBox<String> cboLugarTrabajo = new JComboBox<>(new String[]{"TALLER", "BACKUS", "OFICINA"});
-        for(int i = 0;i<cboLugarTrabajo.getItemCount();i++){
+        for (int i = 0; i < cboLugarTrabajo.getItemCount(); i++) {
             String item = cboLugarTrabajo.getItemAt(i);
-            if(item.equalsIgnoreCase(lugarStr.trim())){
+            if (item.equalsIgnoreCase(lugarStr.trim())) {
                 cboLugarTrabajo.setSelectedIndex(i);
                 break;
             }
@@ -172,39 +172,62 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         dialog.add(buttonPanel, BorderLayout.SOUTH);
 
         // -------------------- Acciones botones --------------------
-      btnGuardar.addActionListener(e -> {
-    try {
+        btnGuardar.addActionListener(e -> {
+            try {
 
-        asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
-        asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
+                asistencia.setDetalleLabor(txtDetalleLabor.getText().trim());
+                asistencia.setLugarTrabajo(cboLugarTrabajo.getSelectedItem().toString());
 
-        // Obtener fecha original del registro
-        LocalDate fecha = asistencia.getHora_ingreso().toLocalDate();
+                // Obtener fecha original del registro
+                LocalDate fecha = asistencia.getHora_ingreso().toLocalDate();
 
-        // Leer horas editadas
-        String nuevaHoraIngresoStr = txtCampos[2].getText().trim();
-        String nuevaHoraSalidaStr = txtCampos[3].getText().trim();
+                // Leer horas editadas
+                String nuevaHoraIngresoStr = txtCampos[2].getText().trim();
+                String nuevaHoraSalidaStr = txtCampos[3].getText().trim();
 
-        LocalTime nuevaHoraIngreso = LocalTime.parse(nuevaHoraIngresoStr);
-        LocalTime nuevaHoraSalida = LocalTime.parse(nuevaHoraSalidaStr);
+                LocalTime nuevaHoraIngreso = LocalTime.parse(nuevaHoraIngresoStr);
+                LocalTime nuevaHoraSalida = LocalTime.parse(nuevaHoraSalidaStr);
 
-        // 🔥 Convertir a LocalDateTime correctamente
-        asistencia.setHora_ingreso(LocalDateTime.of(fecha, nuevaHoraIngreso));
-        asistencia.setHora_Salida(LocalDateTime.of(fecha, nuevaHoraSalida));
+                // 🔥 Convertir a LocalDateTime correctamente
+                asistencia.setHora_ingreso(LocalDateTime.of(fecha, nuevaHoraIngreso));
+                asistencia.setHora_Salida(LocalDateTime.of(fecha, nuevaHoraSalida));
 
-        if (asistenciaManager.actualizarAsistencia(asistencia)) {
-            JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
-            buscarAsistencias();
-            dialog.dispose();
-        } else {
-            JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
-        }
+                if (asistencia.getHora_Salida().isBefore(asistencia.getHora_ingreso())) {
 
-    } catch (Exception ex) {
-        JOptionPane.showMessageDialog(dialog,
-                "⚠ Error en formato de hora. Use HH:mm (Ej: 08:30)");
-    }
-});
+                    int opcion = JOptionPane.showConfirmDialog(
+                            dialog,
+                            "La hora de salida es menor que la hora de ingreso.\n"
+                            + "¿El trabajador salió al día siguiente?",
+                            "Confirmar salida al día siguiente",
+                            JOptionPane.YES_NO_CANCEL_OPTION
+                    );
+
+                    if (opcion == JOptionPane.YES_OPTION) {
+
+                        asistencia.setHora_Salida(asistencia.getHora_Salida().plusDays(1));
+
+                    } else if (opcion == JOptionPane.CANCEL_OPTION) {
+                        return;
+                    }
+                }
+
+                if (asistenciaManager.actualizarAsistencia(asistencia)) {
+
+                    JOptionPane.showMessageDialog(dialog, "✅ Cambios guardados exitosamente.");
+                    buscarAsistencias();
+                    dialog.dispose();
+
+                } else {
+
+                    JOptionPane.showMessageDialog(dialog, "❌ Error al guardar los cambios.");
+
+                }
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog,
+                        "⚠ Error en formato de hora. Use HH:mm (Ej: 08:30)");
+            }
+        });
         btnEditarMas.addActionListener(e -> {
             int confirmar = JOptionPane.showConfirmDialog(dialog,
                     "¿Desea habilitar la edición de todos los campos?",
@@ -667,42 +690,42 @@ public class ConsultaAsistencia extends javax.swing.JFrame {
         }
     }
 
- private void mostrarEnTabla(List<Asistencia> asistencias) throws SQLException {
+    private void mostrarEnTabla(List<Asistencia> asistencias) throws SQLException {
 
-    DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
-    model.setRowCount(0);
+        DefaultTableModel model = (DefaultTableModel) tablaAsistencias.getModel();
+        model.setRowCount(0);
 
-    DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    DateTimeFormatter fmtHora = DateTimeFormatter.ofPattern("HH:mm");
+        DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        DateTimeFormatter fmtHora = DateTimeFormatter.ofPattern("HH:mm");
 
-    for (Asistencia a : asistencias) {
+        for (Asistencia a : asistencias) {
 
-        Trabajador t = trabajadorDAO.buscarPorId(a.getIdTrabajador());
+            Trabajador t = trabajadorDAO.buscarPorId(a.getIdTrabajador());
 
-        String horaIngreso = a.getHora_ingreso() != null
-                ? a.getHora_ingreso().toLocalTime().format(fmtHora)
-                : "--:--";
+            String horaIngreso = a.getHora_ingreso() != null
+                    ? a.getHora_ingreso().toLocalTime().format(fmtHora)
+                    : "--:--";
 
-        String horaSalida = a.getHora_Salida() != null
-                ? a.getHora_Salida().toLocalTime().format(fmtHora)
-                : "⏳ PENDIENTE";
+            String horaSalida = a.getHora_Salida() != null
+                    ? a.getHora_Salida().toLocalTime().format(fmtHora)
+                    : "⏳ PENDIENTE";
 
-        model.addRow(new Object[]{
-            a.getHora_ingreso().format(fmtFecha),
-            t != null ? t.getNombres() + " " + t.getApellidos() : "N/A",
-            horaIngreso,
-            horaSalida,
-            a.getLugarTrabajo(),
-            formatearHoras(a.getHorasTrabajadas()),
-            formatearHoras(a.getTotalHorasExtras()),
-            a.getHora_Salida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
-        });
+            model.addRow(new Object[]{
+                a.getHora_ingreso().format(fmtFecha),
+                t != null ? t.getNombres() + " " + t.getApellidos() : "N/A",
+                horaIngreso,
+                horaSalida,
+                a.getLugarTrabajo(),
+                formatearHoras(a.getHorasTrabajadas()),
+                formatearHoras(a.getTotalHorasExtras()),
+                a.getHora_Salida() != null ? "✅ COMPLETO" : "⏳ PENDIENTE"
+            });
+        }
+
+        int totalPaginas = (int) Math.ceil((double) totalRegistros / registrosPorPagina);
+        lblPagina.setText("Página " + (paginaActual + 1) + " de " + totalPaginas);
+        lblTotalRegistros.setText(String.valueOf(totalRegistros));
     }
-
-    int totalPaginas = (int) Math.ceil((double) totalRegistros / registrosPorPagina);
-    lblPagina.setText("Página " + (paginaActual + 1) + " de " + totalPaginas);
-    lblTotalRegistros.setText(String.valueOf(totalRegistros));
-}
 
     private void limpiarFiltros() {
         cboTrabajador.setSelectedIndex(0);
